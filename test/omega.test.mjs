@@ -5,6 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   omegaAvailable,
+  describeWorkflow,
+  checkpointSaver,
+  tools,
   runOmegaPass,
   loadCheckpoint,
   saveCheckpoint,
@@ -77,4 +80,63 @@ test("omega workflow executes end to end on demo data and writes a checkpoint", 
   assert.ok(!resumeLogs.some((l) => l === "omega step started: mine"), "mine was not repeated after resume");
   assert.ok(!resumeLogs.some((l) => l === "omega step started: verify"), "verify was not repeated after resume");
   assert.ok(resumeLogs.some((l) => l === "omega step started: safe_fixes"));
+});
+
+test("omega helpers handle missing, non-checkpoint, finished, and mismatched-input checkpoints", async (t) => {
+  if (!omegaAvailable) {
+    t.skip("@future-agi/omega-core is not installed");
+    return;
+  }
+  const desc = describeWorkflow();
+  assert.equal(desc.id, "promisewatch-night");
+  assert.equal(desc.steps.length, 10);
+  assert.equal(desc.omegaAvailable, true);
+
+  const dir = await mkdtemp(join(tmpdir(), "pw-omega-edge-"));
+  assert.equal(loadCheckpoint(dir), null);
+
+  const saver = checkpointSaver(dir, { repo: null, dryRun: true });
+  saver({ kind: "workflow.step.started" });
+  assert.equal(loadCheckpoint(dir), null);
+
+  // Finished checkpoint starts a fresh pass rather than resuming.
+  const first = await runOmegaPass({ repo: null, dryRun: true, checkpointDir: dir });
+  assert.equal(first.resumed, false);
+  const logsFinished = [];
+  const second = await runOmegaPass({
+    repo: null,
+    dryRun: true,
+    checkpointDir: dir,
+    log: (m) => logsFinished.push(m),
+  });
+  assert.equal(second.resumed, false);
+  assert.ok(logsFinished.some((l) => l.includes("is finished, starting a fresh pass")));
+
+  // Mismatched input checkpoint also starts a fresh pass.
+  const saved = loadCheckpoint(dir);
+  saveCheckpoint(dir, saved.workflowRunId, saved.checkpoint, { repo: "other/repo", dryRun: true });
+  const logsMismatch = [];
+  const third = await runOmegaPass({
+    repo: null,
+    dryRun: true,
+    checkpointDir: dir,
+    log: (m) => logsMismatch.push(m),
+  });
+  assert.equal(third.resumed, false);
+  assert.ok(logsMismatch.some((l) => l.includes("different input, starting a fresh run")));
+
+  // mine_promises uses fetchRepo when repo is set.
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => ({
+    ok: true,
+    status: 200,
+    json: async () => (url.includes("/issues?") ? [] : []),
+  });
+  try {
+    const mined = await tools.mine_promises({ content: { repo: "octo/empty", dryRun: true }, ok: true });
+    assert.equal(mined.repo, "octo/empty");
+    assert.deepEqual(mined.promises, []);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

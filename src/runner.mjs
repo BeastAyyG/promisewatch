@@ -27,6 +27,8 @@
 //   node src/runner.mjs --demo --no-omega      plain fallback path, no Omega
 //   node src/runner.mjs --demo --fresh         ignore any saved checkpoint
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { extractPromises, dedupe } from "./promises.mjs";
 import { verify, isSafeToAutoFix } from "./verifier.mjs";
 import { proposeFix } from "./fixer.mjs";
@@ -35,117 +37,131 @@ import { loadState, saveState, step } from "./state.mjs";
 import { fetchRepo } from "./github.mjs";
 import { omegaAvailable, omegaImportError, runOmegaPass } from "./omega-workflow.mjs";
 
-const args = Object.fromEntries(
-  process.argv.slice(2).join(" ").split("--").filter(Boolean)
-    .map((s) => { const [k, ...v] = s.trim().split(/\s+/); return [k, v.join(" ") || true]; })
-);
-const repo = args.repo || null;
-const hours = Number(args.hours || 0);
-const intervalMin = Number(args["interval-min"] || 30);
-const dryRun = !args["apply-fixes"];
-const fresh = Boolean(args.fresh);
-
-let useOmega = !args["no-omega"];
-if (useOmega && !omegaAvailable) {
-  const msg = `Omega package @future-agi/omega-core failed to import: ${omegaImportError?.message ?? "unknown error"}`;
-  if (args.omega) {
-    console.error(`${msg}\n--omega was requested explicitly, so not falling back. Run npm install first.`);
-    process.exit(1);
-  }
-  console.error(`${msg}\nFalling back to the plain (non-Omega) path. This run does NOT run on Omega.`);
-  useOmega = false;
-}
-
-await mkdir("runs", { recursive: true });
-const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-const logPath = `runs/night-shift-${stamp}.log`;
-const statePath = args.state || "runs/state.json";
-const state = await loadState(statePath);
-const failures = [];
-
-async function log(msg) {
-  const line = `${new Date().toISOString()} ${msg}`;
-  console.log(line);
-  await appendFile(logPath, line + "\n");
-}
-
-// One pass on Omega. Pass 1 checkpoints to runs/checkpoint.json, later
-// passes to runs/omega-pass-<n>/checkpoint.json, so a crash during any pass
-// resumes that pass on restart and earlier pass evidence stays on disk.
-async function oneOmegaPass(pass) {
-  const checkpointDir = pass === 1 ? "runs" : `runs/omega-pass-${pass}`;
-  const result = await runOmegaPass({
-    repo,
-    dryRun,
-    checkpointDir,
-    fresh,
-    log,
-  });
-  const c = result.counts;
-  await log(
-    `omega pass ${pass} ${result.status} (workflowRunId=${result.workflowRunId}, resumed=${result.resumed}): ` +
-    `mined ${c.mined} promises, kept ${c.kept}, broken ${c.broken}, in progress ${c.inProgress}, open ${c.open}`
+export function parseArgs(argv = process.argv.slice(2)) {
+  return Object.fromEntries(
+    argv.join(" ").split("--").filter(Boolean)
+      .map((s) => { const [k, ...v] = s.trim().split(/\s+/); return [k, v.join(" ") || true]; })
   );
-  for (const p of result.checked) await log(`[${p.status}] [${p.kind}] ${p.text}`);
-  await log(`fix proposals: ${result.fixes.length} (dryRun=${dryRun})`);
-  for (const f of result.failures) failures.push(f);
-  if (result.report) {
-    await writeFile("runs/morning-report.md", result.report);
-    await log("morning report written to runs/morning-report.md");
-  }
-  await log(`omega checkpoint evidence: ${result.checkpointPath}`);
-  if (result.status !== "succeeded") {
-    throw new Error(`omega workflow ended with status ${result.status}`);
-  }
-  return result.checked;
 }
 
-// Plain fallback path (no Omega), kept for machines without the package.
-async function onePlainPass(pass) {
-  const prefix = `pass-${pass}`;
-  const data = await step(state, statePath, `${prefix}:fetch`, async () => {
-    if (repo) return fetchRepo(repo);
-    return JSON.parse(await readFile("examples/demo-repo.json", "utf8"));
-  }, log);
+export async function runCli(argv = process.argv.slice(2)) {
+  const args = parseArgs(argv);
+  const repo = args.repo || null;
+  const hours = Number(args.hours || 0);
+  const intervalMin = Number(args["interval-min"] || 30);
+  const dryRun = !args["apply-fixes"];
+  const fresh = Boolean(args.fresh);
 
-  const promises = await step(state, statePath, `${prefix}:mine`, async () =>
-    dedupe(data.sources.flatMap(extractPromises)), log);
-  await log(`mined ${promises.length} promise statements`);
-
-  const checked = await step(state, statePath, `${prefix}:verify`, async () =>
-    promises.map((p) => verify(p, data.evidence)), log);
-  for (const p of checked) await log(`[${p.status}] [${p.kind}] ${p.text}`);
-
-  const fixes = await step(state, statePath, `${prefix}:fix`, async () => {
-    const safe = checked.filter(isSafeToAutoFix);
-    const out = [];
-    for (const p of safe) {
-      try { out.push(await proposeFix(p, { dryRun })); }
-      catch (e) { failures.push(`Tirion fix failed for "${p.text}": ${e.message}`); }
+  let useOmega = !args["no-omega"];
+  if (useOmega && !omegaAvailable) {
+    const msg = `Omega package @future-agi/omega-core failed to import: ${omegaImportError?.message ?? "unknown error"}`;
+    if (args.omega) {
+      console.error(`${msg}\n--omega was requested explicitly, so not falling back. Run npm install first.`);
+      process.exit(1);
     }
-    return out;
-  }, log);
-  await log(`fix proposals: ${fixes.length} (dryRun=${dryRun})`);
+    console.error(`${msg}\nFalling back to the plain (non-Omega) path. This run does NOT run on Omega.`);
+    useOmega = false;
+  }
 
-  const report = morningReport(checked, { runId: state.runId, repo: repo ?? "demo", failures });
-  await writeFile("runs/morning-report.md", report);
-  await log("morning report written to runs/morning-report.md");
-  return checked;
+  await mkdir("runs", { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const logPath = `runs/night-shift-${stamp}.log`;
+  const statePath = args.state || "runs/state.json";
+  const state = await loadState(statePath);
+  const failures = [];
+
+  async function log(msg) {
+    const line = `${new Date().toISOString()} ${msg}`;
+    console.log(line);
+    await appendFile(logPath, line + "\n");
+  }
+
+  // One pass on Omega. Pass 1 checkpoints to runs/checkpoint.json, later
+  // passes to runs/omega-pass-<n>/checkpoint.json, so a crash during any pass
+  // resumes that pass on restart and earlier pass evidence stays on disk.
+  async function oneOmegaPass(pass) {
+    const checkpointDir = pass === 1 ? "runs" : `runs/omega-pass-${pass}`;
+    const result = await runOmegaPass({
+      repo,
+      dryRun,
+      checkpointDir,
+      fresh,
+      log,
+    });
+    const c = result.counts;
+    await log(
+      `omega pass ${pass} ${result.status} (workflowRunId=${result.workflowRunId}, resumed=${result.resumed}): ` +
+      `mined ${c.mined} promises, kept ${c.kept}, broken ${c.broken}, in progress ${c.inProgress}, open ${c.open}`
+    );
+    for (const p of result.checked) await log(`[${p.status}] [${p.kind}] ${p.text}`);
+    await log(`fix proposals: ${result.fixes.length} (dryRun=${dryRun})`);
+    for (const f of result.failures) failures.push(f);
+    if (result.report) {
+      await writeFile("runs/morning-report.md", result.report);
+      await log("morning report written to runs/morning-report.md");
+    }
+    await log(`omega checkpoint evidence: ${result.checkpointPath}`);
+    if (result.status !== "succeeded") {
+      throw new Error(`omega workflow ended with status ${result.status}`);
+    }
+    return result.checked;
+  }
+
+  // Plain fallback path (no Omega), kept for machines without the package.
+  async function onePlainPass(pass) {
+    const prefix = `pass-${pass}`;
+    const data = await step(state, statePath, `${prefix}:fetch`, async () => {
+      if (repo) return fetchRepo(repo);
+      return JSON.parse(await readFile("examples/demo-repo.json", "utf8"));
+    }, log);
+
+    const promises = await step(state, statePath, `${prefix}:mine`, async () =>
+      dedupe(data.sources.flatMap(extractPromises)), log);
+    await log(`mined ${promises.length} promise statements`);
+
+    const checked = await step(state, statePath, `${prefix}:verify`, async () =>
+      promises.map((p) => verify(p, data.evidence)), log);
+    for (const p of checked) await log(`[${p.status}] [${p.kind}] ${p.text}`);
+
+    const fixes = await step(state, statePath, `${prefix}:fix`, async () => {
+      const safe = checked.filter(isSafeToAutoFix);
+      const out = [];
+      for (const p of safe) {
+        try { out.push(await proposeFix(p, { dryRun })); }
+        catch (e) { failures.push(`Tirion fix failed for "${p.text}": ${e.message}`); }
+      }
+      return out;
+    }, log);
+    await log(`fix proposals: ${fixes.length} (dryRun=${dryRun})`);
+
+    const report = morningReport(checked, { runId: state.runId, repo: repo ?? "demo", failures });
+    await writeFile("runs/morning-report.md", report);
+    await log("morning report written to runs/morning-report.md");
+    return checked;
+  }
+
+  const deadline = Date.now() + hours * 3600_000;
+  let pass = 1;
+  do {
+    await log(`night shift pass ${pass} starting (repo=${repo ?? "demo"}, engine=${useOmega ? "omega" : "plain-fallback"})`);
+    try {
+      if (useOmega) await oneOmegaPass(pass);
+      else await onePlainPass(pass);
+    } catch (e) { failures.push(e.message); await log(`pass ${pass} failed: ${e.message}`); }
+    pass += 1;
+    if (Date.now() < deadline) {
+      await log(`sleeping ${intervalMin} min, checkpoint saved`);
+      await saveState(statePath, state);
+      await new Promise((r) => setTimeout(r, intervalMin * 60_000));
+    }
+  } while (Date.now() < deadline);
+  await log("night shift finished");
 }
 
-const deadline = Date.now() + hours * 3600_000;
-let pass = 1;
-do {
-  await log(`night shift pass ${pass} starting (repo=${repo ?? "demo"}, engine=${useOmega ? "omega" : "plain-fallback"})`);
-  try {
-    if (useOmega) await oneOmegaPass(pass);
-    else await onePlainPass(pass);
-  } catch (e) { failures.push(e.message); await log(`pass ${pass} failed: ${e.message}`); }
-  pass += 1;
-  if (Date.now() < deadline) {
-    await log(`sleeping ${intervalMin} min, checkpoint saved`);
-    await saveState(statePath, state);
-    await new Promise((r) => setTimeout(r, intervalMin * 60_000));
-  }
-} while (Date.now() < deadline);
-await log("night shift finished");
+const isMainModule =
+  Boolean(process.argv[1]) &&
+  import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+
+if (isMainModule) {
+  await runCli(process.argv.slice(2));
+}

@@ -26,16 +26,19 @@ import { proposeFix } from "./fixer.mjs";
 import { morningReport } from "./report.mjs";
 import { fetchRepo } from "./github.mjs";
 
-let omega = null;
-let omegaImportError = null;
-try {
-  omega = await import("@future-agi/omega-core");
-} catch (e) {
-  omegaImportError = e; // runner falls back to the plain path and logs this
+async function loadOmega() {
+  try {
+    return { module: await import("@future-agi/omega-core"), error: null };
+  } catch (e) {
+    return { module: null, error: e }; // runner falls back to the plain path and logs this
+  }
 }
 
+const loadedOmega = await loadOmega();
+const omega = loadedOmega.module;
+
 export const omegaAvailable = Boolean(omega);
-export { omegaImportError };
+export const omegaImportError = loadedOmega.error;
 
 // A tool step receives the previous step output. For a tool step that output
 // is a wrapper { id, name, ok, content, metadata }; unwrap to the content.

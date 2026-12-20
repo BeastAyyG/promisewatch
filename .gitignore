@@ -4,3 +4,4 @@ runs/state.json
 runs/checkpoint.json
 runs/omega-pass-*/
 runs/night-shift-*.log
+coverage/

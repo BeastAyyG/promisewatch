@@ -9,7 +9,8 @@
     "demo": "node src/runner.mjs --demo --omega",
     "demo:plain": "node src/runner.mjs --demo --no-omega",
     "start": "node src/runner.mjs",
-    "test": "node --test \"test/*.test.mjs\""
+    "test": "node --test \"test/*.test.mjs\"",
+    "test:coverage": "node -e \"import('node:fs').then(fs=>fs.mkdirSync('coverage',{recursive:true}))\" && node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"test/*.test.mjs\""
   },
   "type": "module",
   "version": "0.1.0",
