@@ -457,3 +457,47 @@ test("Omega sonar_status tool is registered and reports missing config cleanly",
     }
   }
 });
+
+test("summarizeIssues sorts keys reliably with localeCompare across cases, duplicates, empty, and non-string values", () => {
+  assert.deepEqual(summarizeIssues([]), {
+    total: 0,
+    bySeverity: {},
+    byImpactSeverity: {},
+    byType: {},
+    byStatus: {},
+  });
+
+  const standard = summarizeIssues([
+    { severity: "MINOR", type: "CODE_SMELL", status: "OPEN" },
+    { severity: "CRITICAL", type: "BUG", status: "CONFIRMED" },
+    { severity: "BLOCKER", type: "VULNERABILITY", status: "OPEN" },
+    { severity: "MAJOR", type: "BUG", status: "REOPENED" },
+    { severity: "CRITICAL", type: "BUG", status: "OPEN" },
+  ]);
+  assert.deepEqual(Object.keys(standard.bySeverity), ["BLOCKER", "CRITICAL", "MAJOR", "MINOR"]);
+  assert.deepEqual(standard.bySeverity, { BLOCKER: 1, CRITICAL: 2, MAJOR: 1, MINOR: 1 });
+  assert.deepEqual(Object.keys(standard.byType), ["BUG", "CODE_SMELL", "VULNERABILITY"]);
+  assert.deepEqual(Object.keys(standard.byStatus), ["CONFIRMED", "OPEN", "REOPENED"]);
+
+  const mixedCase = summarizeIssues([
+    { severity: "delta", type: "TypeB", status: "open" },
+    { severity: "Beta", type: "typeA", status: "Confirmed" },
+    { severity: "alpha", type: "TypeB", status: "beta" },
+    { severity: "Gamma", type: "typeA", status: "Alpha" },
+  ]);
+  assert.deepEqual(Object.keys(mixedCase.bySeverity), ["alpha", "Beta", "delta", "Gamma"]);
+  assert.deepEqual(Object.keys(mixedCase.byType), ["typeA", "TypeB"]);
+  assert.deepEqual(Object.keys(mixedCase.byStatus), ["Alpha", "beta", "Confirmed", "open"]);
+
+  const nonString = summarizeIssues([
+    { severity: 42, type: null, status: undefined, impacts: [{ severity: 7 }] },
+    { severity: "", type: 9, status: "OPEN", impacts: [{ severity: "HIGH" }] },
+    { severity: 42, type: "BUG", status: "OPEN", impacts: [{ severity: "7" }] },
+  ]);
+  assert.deepEqual(Object.keys(nonString.bySeverity), ["42", "UNKNOWN"]);
+  assert.deepEqual(nonString.bySeverity, { 42: 2, UNKNOWN: 1 });
+  assert.deepEqual(Object.keys(nonString.byImpactSeverity), ["7", "HIGH"]);
+  assert.deepEqual(nonString.byImpactSeverity, { 7: 2, HIGH: 1 });
+  assert.deepEqual(Object.keys(nonString.byType), ["9", "BUG", "UNKNOWN"]);
+  assert.deepEqual(Object.keys(nonString.byStatus), ["OPEN", "UNKNOWN"]);
+});

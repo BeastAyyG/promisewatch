@@ -239,7 +239,11 @@ function incrementCount(map, key) {
 }
 
 function sortObjectKeys(counts) {
-  return Object.fromEntries(Object.keys(counts).sort().map((k) => [k, counts[k]]));
+  return Object.fromEntries(
+    Object.keys(counts)
+      .sort((a, b) => a.localeCompare(b))
+      .map((k) => [k, counts[k]])
+  );
 }
 
 export function summarizeIssues(issues) {
