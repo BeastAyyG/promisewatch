@@ -1,0 +1,17 @@
+2026-12-20T14:34:13.477Z night shift pass 1 starting (repo=demo)
+2026-12-20T14:34:13.479Z start pass-1:fetch
+2026-12-20T14:34:13.480Z start pass-1:mine
+2026-12-20T14:34:13.480Z done pass-1:fetch
+2026-12-20T14:34:13.482Z done pass-1:mine
+2026-12-20T14:34:13.482Z mined 4 promise statements
+2026-12-20T14:34:13.483Z start pass-1:verify
+2026-12-20T14:34:13.484Z done pass-1:verify
+2026-12-20T14:34:13.484Z [kept] [deadline] I will update the README install steps by Friday.
+2026-12-20T14:34:13.484Z [kept] [deadline] We need to add tests for the parser before the release.
+2026-12-20T14:34:13.484Z [broken] [delivery] Plan to upgrade the Node version to 22 this month.
+2026-12-20T14:34:13.484Z [broken] [quality] TODO: fix flaky login test
+2026-12-20T14:34:13.484Z start pass-1:fix
+2026-12-20T14:34:13.485Z done pass-1:fix
+2026-12-20T14:34:13.485Z fix proposals: 1 (dryRun=true)
+2026-12-20T14:34:13.485Z morning report written to runs/morning-report.md
+2026-12-20T14:34:13.486Z night shift finished

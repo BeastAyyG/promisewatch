@@ -1,0 +1,1 @@
+{"id":"promisewatch-nightly","instructions":"Scan the repo for promise statements, verify each against commits and merged PRs, hand safe broken promises to the Tirion worker, and write an honest morning report.","model":"echo","name":"PromiseWatch nightly"}
