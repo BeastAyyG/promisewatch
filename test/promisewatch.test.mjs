@@ -254,13 +254,15 @@ test("verifier: explicit deadlines drive pending, overdue, and broken; updatedAt
   const overdue = { ...noDeadline, deadlineAt: "2026-12-17" };
   const overdueRes = verify(overdue, [], { now: REF_NOW });
   assert.equal(overdueRes.status, "overdue");
-  assert.equal(isSafeToAutoFix(overdueRes), true);
+  assert.equal(isSafeToAutoFix(overdueRes), false); // no supporting evidence
 
   const broken = { ...noDeadline, deadlineAt: "2026-12-01" };
   const brokenRes = verify(broken, [], { now: REF_NOW });
   assert.equal(brokenRes.status, "broken");
-  assert.equal(isSafeToAutoFix(brokenRes), true);
-  assert.equal(isSafeToAutoFix({ ...brokenRes, kind: "deadline" }), false);
+  assert.equal(isSafeToAutoFix(brokenRes), false); // no supporting evidence
+  const eligible = { ...brokenRes, evidence: [{ type: "pr", title: "Partial docs", merged: false }] };
+  assert.equal(isSafeToAutoFix(eligible), true);
+  assert.equal(isSafeToAutoFix({ ...eligible, kind: "deadline" }), false);
 
   // Missing evidence metadata and invalid input handled safely.
   const partialMeta = verify(noDeadline, [{ type: "pr" }, null, { title: undefined, date: "invalid" }], { now: REF_NOW });

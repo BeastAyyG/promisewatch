@@ -161,11 +161,18 @@ export const tools = {
     const input = unwrap(rawInput);
     const checked = dedupePromisesById(input.checked ?? []);
     const dryRun = input.dryRun !== false;
+    const seenIds = new Set(
+      (Array.isArray(input.existingFixes) ? input.existingFixes : [])
+        .map((f) => f?.promiseId)
+        .filter(Boolean)
+    );
     const fixes = [];
     const failures = [];
     for (const p of checked.filter(isSafeToAutoFix)) {
+      if (p.id && seenIds.has(p.id)) continue;
+      if (p.id) seenIds.add(p.id);
       try {
-        fixes.push(await proposeFix(p, { dryRun }));
+        fixes.push(await proposeFix(p, { dryRun, cwd: input.repoRoot }));
       } catch (e) {
         failures.push(`Tirion fix failed for "${p.text}": ${sanitizeErrorMessage(e)}`);
       }
