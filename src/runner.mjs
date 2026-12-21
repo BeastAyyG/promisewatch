@@ -182,7 +182,7 @@ export async function runCli(argv = process.argv.slice(2), options = {}) {
       throw new Error(`omega workflow ended with status ${result.status}`);
     }
     if (repo && result.fetchedMeta?.fetchedAt) {
-      const prevMs = prevFetch?.lastSuccessfulFetchAt ? Date.parse(prevFetch.lastSuccessfulFetchAt) : NaN;
+      const prevMs = prevFetch?.lastSuccessfulFetchAt ? Date.parse(prevFetch.lastSuccessfulFetchAt) : Number.NaN;
       const nextMs = Date.parse(result.fetchedMeta.fetchedAt);
       if (!Number.isFinite(prevMs) || (Number.isFinite(nextMs) && nextMs >= prevMs)) {
         recordRepoFetchSuccess(state, repo, result.fetchedMeta);
