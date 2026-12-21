@@ -150,18 +150,15 @@ export function buildVerifierPrompt({ promises = [], evidence = [], sonarStatus 
     kind: p.kind,
     text: sanitizeUntrustedText(p.text, 220, env),
     sourceId: p.sourceId,
-    sourceUrl: p.sourceUrl,
     deadlineAt: p.deadlineAt,
     deterministicStatus: p.status,
     deterministicConfidence: p.confidence,
-    deterministicReason: sanitizeUntrustedText(p.reason ?? "", 220, env),
-    matchedEvidence: (Array.isArray(p.evidence) ? p.evidence : []).slice(0, 5).map((e) => ({
-      type: e.type,
-      title: sanitizeUntrustedText(e.title ?? "", 160, env),
-      url: isSafeHttpUrl(e.url) ? e.url : null,
-      merged: Boolean(e.merged),
-      relevance: e.relevance ?? null,
-    })),
+    ...(Array.isArray(p.evidence) && p.evidence.length > 0
+      ? {}
+      : { deterministicReason: sanitizeUntrustedText(p.reason ?? "", 160, env) }),
+    matchedRefs: (Array.isArray(p.evidence) ? p.evidence : []).slice(0, 5).map((e) =>
+      isSafeHttpUrl(e.url) ? e.url : sanitizeUntrustedText(e.title ?? "", 120, env)
+    ),
   }));
   const safeEvidence = (Array.isArray(evidence) ? evidence : []).slice(0, MAX_ITEMS_PER_PROMPT).map((e) => ({
     type: e.type,

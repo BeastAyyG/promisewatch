@@ -17,7 +17,6 @@ It runs on Node.js 22.18+ with deterministic extraction, verification, and repor
 - **CLI and lifecycle handling (`src/config.mjs`, `src/runner.mjs`):** Validated CLI flags (`--help`, `--version`, conflict detection), centralized runtime configuration, structured logging with `--verbose`, graceful `SIGINT`/`SIGTERM` shutdown, and distinct exit codes.
 
 **Not currently implemented:**
-- Autonomous LLM-based semantic verification or reasoning (verification is deterministic lexical/structural matching, and Omega agent steps use the keyless `echo` model).
 - Automatic patch application, committing, pushing, or PR merging of generated fix proposals.
 - Built-in `.env` file loading (use Node's `--env-file=.env` flag when needed).
 
@@ -47,9 +46,14 @@ flowchart LR
 | `src/verifier.mjs` | Deterministic lexical, structural, and temporal evidence scorer; assigns `kept`, `in-progress`, `pending`, `overdue`, or `broken` with confidence `0–1`, plus `isSafeToAutoFix`. |
 | `src/fixer.mjs` | Repository isolation, untrusted-data sanitization, secret redaction, hardened Tirion invocation arguments, and proposal output validation. |
 | `src/report.mjs` | Deterministic Markdown morning report builder with health classification, Markdown escaping, safe URL filtering, and secret redaction. |
+| `src/model-provider.mjs` | Omega LLM provider factory (`gatewayModel`, `AnthropicMessagesProvider`, `OpenAIResponsesAdaptiveProvider`, `OllamaChatProvider`), timeout/retry/call-cap guards, and fail-fast config validation (no silent fallback to echo). |
+| `src/agents.mjs` | Miner, Verifier, and Reporter agent instructions, untrusted-data prompt builders, strict JSON schema validators, evidence citation guardrails, and cycle-delta computation. |
+| `src/journal.mjs` | Append-only secret-redacted JSONL execution journal (`runId`, `cycleId`, `agentExecutionId`, `modelId`, durations, token usage, statuses). |
+| `src/supervisor.mjs` | Drift-compensated 6-hour scheduler (`15`-min default), bounded retries, rate-limit pauses, circuit breaker, and persistent `runs/supervisor-state.json`. |
+| `src/sonar.mjs` | Standalone SonarQube Cloud API client (Quality Gate, paginated open issues, security hotspots, retries, secret redaction). |
 | `src/state.mjs` | Atomic JSON state persistence (`runs/state.json`), step-level resume for plain mode, and `state.githubFetch[repo]` incremental fetch metadata. |
 
-**Omega vs. plain fallback:** By default, PromiseWatch runs inside Omega (`AgentWorkflowRunner`) and writes `runs/checkpoint.json` (or `runs/omega-pass-<n>/checkpoint.json` for pass 2+). The four agent steps (`miner_agent`, `verifier_agent`, `fixer_agent`, `reporter_agent`) run on Omega's keyless `echo` model with `tools: []`—they execute for real inside Omega, but they only echo input and make no decisions. Passing `--no-omega` (or falling back when `@future-agi/omega-core` cannot be imported without `--omega`) runs the in-process plain path backed by `runs/state.json`.
+**Model-backed vs. offline-echo mode:** When `OMEGA_MODEL_*` credentials are configured (or `--model-mode live` is passed), `miner_agent`, `verifier_agent`, and `reporter_agent` execute real model calls through Omega's `AgentWorkflowRunner` with a shared request scheduler (`PROMISEWATCH_MODEL_MIN_REQUEST_INTERVAL_MS`, default `65000` ms to stay clear of Groq Free Tier's `8,000 TPM` window). `fixer_agent` stays review-only (`echo`, zero LLM calls). Every live output is schema-validated and grounded against tool evidence before affecting results. Without credentials (or with `--model-mode echo`), PromiseWatch runs in explicitly labeled `offline-echo` mode (deterministic tools only, zero LLM reasoning). Passing `--model-mode live` without credentials fails fast with exit code `2`. Free-tier model quotas and availability are not guaranteed.
 
 For deeper details, see [docs/architecture.md](docs/architecture.md).
 

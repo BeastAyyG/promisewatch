@@ -160,3 +160,52 @@ test("supervisor stops safely when rate-limit reset exceeds run deadline", async
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("supervisor honors persisted rate-limit cooldown after restart and clamps to deadline", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "pw-sup-cooldown-"));
+  try {
+    const statePath = join(dir, "supervisor-state.json");
+    const journalPath = join(dir, "cooldown.jsonl");
+    const { saveSupervisorState } = await import("../src/supervisor.mjs");
+    let now = Date.parse("2026-12-21T00:00:00.000Z");
+    await saveSupervisorState(statePath, {
+      version: 1,
+      runId: "cd-run",
+      repo: "octo/cd",
+      modelMode: "live",
+      modelId: "mock-llm",
+      intervalMin: 15,
+      startedAt: new Date(now).toISOString(),
+      nextCycleNumber: 2,
+      completedCycles: 1,
+      failedCycles: 1,
+      consecutiveFailures: 1,
+      status: "failed",
+      previousSnapshot: null,
+      rateLimitResetAt: new Date(now + 40_000).toISOString(),
+      lastModelCallAt: null,
+      totalTokenUsage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, reasoningTokens: 0 },
+    });
+
+    const slept = [];
+    const res = await runSupervisedCycles({
+      repo: "octo/cd",
+      hours: 1,
+      maxPasses: 1,
+      statePath,
+      journal: createRunJournal({ path: journalPath, runId: "cd-run" }),
+      nowFn: () => now,
+      sleepFn: async (ms) => { slept.push(ms); now += ms; },
+      runCycle: async ({ cycleNumber }) => {
+        assert.equal(cycleNumber, 2);
+        return { checked: [], counts: { mined: 0 } };
+      },
+    });
+    assert.equal(res.runId, "cd-run");
+    assert.deepEqual(slept, [40_000]);
+    const events = (await readFile(journalPath, "utf8")).trim().split("\n").map((l) => JSON.parse(l));
+    assert.ok(events.some((e) => e.event === "rate_limit.wait" && e.meta?.reason === "persisted_rate_limit_cooldown"));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

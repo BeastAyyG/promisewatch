@@ -207,9 +207,14 @@ export async function runCli(argv = process.argv.slice(2), options = {}) {
         model: config.model ?? undefined,
         providerId: config.providerId ?? undefined,
         maxOutputTokens: config.maxOutputTokens,
+        minRequestIntervalMs: config.modelMinIntervalMs,
       },
       enableSonar,
       previousSnapshot: cycleCtx.previousSnapshot ?? null,
+      deadlineMs: cycleCtx.deadlineMs ?? Infinity,
+      lastModelCallAtMs: cycleCtx.lastModelCallAtMs ?? null,
+      sleepFn: sleep,
+      isShuttingDown: () => shuttingDown,
       journal: cycleCtx.journal ?? journal,
       env,
       log,
@@ -247,6 +252,7 @@ export async function runCli(argv = process.argv.slice(2), options = {}) {
       checked: result.checked,
       counts: result.detailedCounts ?? result.counts,
       tokenUsage: result.tokenUsage ?? null,
+      lastModelCallAtMs: result.lastModelCallAtMs ?? null,
     };
   }
 

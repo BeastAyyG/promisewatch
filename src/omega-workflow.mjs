@@ -730,15 +730,42 @@ export async function runOmegaPass({
   previousSnapshot = null,
   journal = null,
   cycleId = null,
+  deadlineMs = Infinity,
+  lastModelCallAtMs = null,
+  sleepFn = undefined,
+  isShuttingDown = undefined,
   env = process.env,
   log = () => {},
 } = {}) {
   if (!omega) {
     throw new Error(`Omega package @future-agi/omega-core is not available: ${omegaImportError?.message ?? "import failed"}`);
   }
+  const effectiveCycleIdRef = { id: cycleId ?? null };
   const resolvedModel = resolveModelProvider({
     mode: modelProvider ? "live" : modelMode,
     customProvider: modelProvider ?? undefined,
+    deadlineMs,
+    initialLastRequestAtMs: lastModelCallAtMs,
+    sleepFn,
+    isShuttingDown,
+    onRateLimit: async (info) => {
+      await log(`model pacing/rate-limit wait ${info.delayMs}ms (${info.reason ?? info.source ?? "rate_limit"})`);
+      if (journal) {
+        await journal.record("rate_limit.wait", {
+          cycleId: effectiveCycleIdRef.id,
+          cycleNumber: pass,
+          attempt: info.attempt,
+          status: "waiting",
+          modelId: modelOptions?.model ?? undefined,
+          modelMode: modelProvider ? "live" : modelMode,
+          meta: {
+            delayMs: info.delayMs,
+            reason: info.reason ?? info.source ?? "rate_limit",
+            ...(info.resetAt ? { resetAt: info.resetAt } : {}),
+          },
+        });
+      }
+    },
     env,
     ...modelOptions,
   });
@@ -794,6 +821,7 @@ export async function runOmegaPass({
     ? (resumeFrom.input?.runId ?? resumeFrom.workflowRunId ?? runId ?? `pw-${randomUUID().slice(0, 8)}`)
     : (runId ?? `pw-${randomUUID().slice(0, 8)}`);
   const effectiveCycleId = cycleId ?? formatCycleId(effectiveRunId, pass);
+  effectiveCycleIdRef.id = effectiveCycleId;
   const input = { ...baseInput, runId: effectiveRunId, ...(previousSnapshot ? { previousSnapshot } : {}) };
 
   const activeAgentExecIds = new Map();
@@ -990,9 +1018,11 @@ export async function runOmegaPass({
     });
   }
 
-  const tokenUsage = typeof resolvedModel.provider.getStats === "function"
-    ? resolvedModel.provider.getStats().usage
+  const stats = typeof resolvedModel.provider.getStats === "function"
+    ? resolvedModel.provider.getStats()
     : null;
+  const tokenUsage = stats?.usage ?? null;
+  const lastModelCallAtMsOut = stats?.lastRequestAtMs ?? null;
 
   return {
     status: output.status,
@@ -1005,6 +1035,7 @@ export async function runOmegaPass({
     modelMode: resolvedModel.mode,
     modelId: resolvedModel.modelName,
     tokenUsage,
+    lastModelCallAtMs: lastModelCallAtMsOut,
     agentWarnings,
     agentSummary,
     delta,

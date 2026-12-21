@@ -33,6 +33,7 @@ const VALUE_OPTIONS = new Set([
   "model",
   "provider-id",
   "max-output-tokens",
+  "model-min-interval-ms",
   "journal",
   "lock-path",
 ]);
@@ -198,6 +199,11 @@ export function loadRuntimeConfig(rawArgs, env = process.env) {
     "max-output-tokens",
     { min: 64, max: 16_384, integer: true, fallback: 1_024 }
   );
+  const modelMinIntervalMs = parseNumberOption(
+    rawArgs["model-min-interval-ms"] ?? env?.PROMISEWATCH_MODEL_MIN_REQUEST_INTERVAL_MS,
+    "model-min-interval-ms",
+    { min: 0, max: 600_000, integer: true, fallback: 65_000 }
+  );
   const statePath = validateSafePath(rawArgs.state ?? "runs/state.json", "state");
   const reportPath = validateSafePath(rawArgs.report ?? "runs/morning-report.md", "report");
   const journalPath = rawArgs.journal ? validateSafePath(rawArgs.journal, "journal") : null;
@@ -231,6 +237,7 @@ export function loadRuntimeConfig(rawArgs, env = process.env) {
     journalPath,
     lockPath,
     maxOutputTokens,
+    modelMinIntervalMs,
     modelMode,
     modelType: rawArgs["model-type"] ?? null,
     model: rawArgs.model ?? null,
@@ -285,6 +292,7 @@ export function formatHelp() {
     `  --model <name>            Override OMEGA_MODEL name`,
     `  --provider-id <id>        Override OMEGA_MODEL_PROVIDER_ID`,
     `  --max-output-tokens <n>   Per-agent LLM output token cap, 64-16384 (default: 1024)`,
+    `  --model-min-interval-ms <n>  Min ms between live LLM calls (default: 65000)`,
     `  --enable-sonar            Run SonarQube sonar_status inside cycles`,
     `  --no-sonar                Disable automatic SonarQube sonar_status`,
     `  --journal <path>          JSONL execution journal output path`,

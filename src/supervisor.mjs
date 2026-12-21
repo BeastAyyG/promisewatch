@@ -118,6 +118,8 @@ export async function runSupervisedCycles({
     activeCycleNumber: null,
     previousSnapshot: null,
     totalTokenUsage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, reasoningTokens: 0 },
+    rateLimitResetAt: null,
+    lastModelCallAt: null,
     lastCycleAt: null,
     lastError: null,
   };
@@ -141,6 +143,26 @@ export async function runSupervisedCycles({
   });
 
   try {
+    // Honor a persisted rate-limit cooldown across restarts (clamped to run deadline).
+    if (existing?.rateLimitResetAt && !isShuttingDown()) {
+      const resetMs = Date.parse(existing.rateLimitResetAt);
+      const nowMs = nowFn();
+      if (Number.isFinite(resetMs) && resetMs > nowMs) {
+        const remaining = hours > 0 ? Math.max(0, deadlineMs - nowMs) : resetMs - nowMs;
+        const waitMs = Math.min(resetMs - nowMs, remaining);
+        if (waitMs > 0) {
+          await onLog(`honoring persisted rate-limit cooldown for ${Math.round(waitMs / 1000)}s`);
+          await activeJournal.record("rate_limit.wait", {
+            status: "waiting",
+            meta: { delayMs: waitMs, resetAt: existing.rateLimitResetAt, reason: "persisted_rate_limit_cooldown" },
+          });
+          await sleepFn(waitMs);
+        }
+      }
+      state.rateLimitResetAt = null;
+      await saveSupervisorState(statePath, state);
+    }
+
     do {
       if (isShuttingDown()) {
         interrupted = true;
@@ -179,6 +201,8 @@ export async function runSupervisedCycles({
             cycleId,
             cycleNumber,
             attempt,
+            deadlineMs,
+            lastModelCallAtMs: state.lastModelCallAt ? Date.parse(state.lastModelCallAt) : null,
             previousSnapshot: state.previousSnapshot,
             journal: activeJournal,
           });
@@ -190,6 +214,10 @@ export async function runSupervisedCycles({
           state.nextCycleNumber = cycleNumber + 1;
           state.activeCycleId = null;
           state.activeCycleNumber = null;
+          state.rateLimitResetAt = null;
+          if (Number.isFinite(result?.lastModelCallAtMs)) {
+            state.lastModelCallAt = new Date(result.lastModelCallAtMs).toISOString();
+          }
           state.lastCycleAt = new Date(nowFn()).toISOString();
           state.lastError = null;
           if (result?.tokenUsage && typeof result.tokenUsage === "object") {
@@ -227,6 +255,10 @@ export async function runSupervisedCycles({
           const safeMsg = redactModelError(err, env);
           const { retryable, isRateLimit } = classifyErrorRetryability(err);
           rateLimitResetAt = err?.rateLimit?.resetAt ?? rateLimitResetAt;
+          if (isRateLimit && rateLimitResetAt) {
+            state.rateLimitResetAt = rateLimitResetAt;
+            await saveSupervisorState(statePath, state);
+          }
 
           await activeJournal.record("cycle.failed", {
             cycleId,
