@@ -13,15 +13,8 @@
 // - Between tool steps, Omega agent steps (miner, verifier, fixer, reporter)
 //   run on the keyless echo model with tools: []. They echo their input and
 //   decide nothing; deterministic tools above do the work.
-import {
-  readFileSync,
-  renameSync,
-  writeFileSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  copyFileSync,
-} from "node:fs";
+import { readFileSync, renameSync, writeFileSync, existsSync, mkdirSync, readdirSync, copyFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { extractPromises, dedupe } from "./promises.mjs";
 import { verify, isSafeToAutoFix } from "./verifier.mjs";
@@ -131,11 +124,18 @@ export const tools = {
     const repo = input.repo ?? null;
     const since = input.since ?? undefined;
     const data = repo
-      ? await fetchRepo(repo, { since })
+      ? await fetchRepo(repo, {
+          since,
+          timeoutMs: input.timeoutMs,
+          maxRetries: input.maxRetries,
+          perPage: input.perPage,
+          maxPages: input.maxPages,
+        })
       : JSON.parse(readFileSync("examples/demo-repo.json", "utf8"));
     const promises = dedupePromisesById(dedupe((data.sources ?? []).flatMap(extractPromises)));
     const evidence = dedupeEvidence(data.evidence ?? []);
     return {
+      runId: input.runId ?? null,
       repo,
       dryRun: input.dryRun !== false,
       since: since ?? null,
@@ -150,6 +150,7 @@ export const tools = {
     const evidence = dedupeEvidence(input.evidence ?? []);
     const checked = promises.map((p) => verify(p, evidence));
     return {
+      runId: input.runId ?? null,
       repo: input.repo ?? null,
       dryRun: input.dryRun !== false,
       fetchedMeta: input.fetchedMeta ?? null,
@@ -178,6 +179,7 @@ export const tools = {
       }
     }
     return {
+      runId: input.runId ?? null,
       repo: input.repo ?? null,
       dryRun,
       fetchedMeta: input.fetchedMeta ?? null,
@@ -191,13 +193,15 @@ export const tools = {
     const input = unwrap(rawInput);
     const checked = dedupePromisesById(input.checked ?? []);
     const fixes = dedupeFixes(input.fixes ?? []);
+    const runId = input.runId ?? input.workflowRunId ?? "demo";
     const report = morningReport(checked, {
-      runId: input.runId ?? input.workflowRunId ?? "demo",
+      runId,
       repo: input.repo ?? "demo",
       fixes,
       failures: input.failures ?? [],
     });
     return {
+      runId,
       repo: input.repo ?? null,
       fetchedMeta: input.fetchedMeta ?? null,
       checked,
@@ -536,6 +540,12 @@ function buildWorkflow() {
   });
 }
 
+let cachedBuiltWorkflow = null;
+function getBuiltWorkflow() {
+  if (!cachedBuiltWorkflow) cachedBuiltWorkflow = buildWorkflow();
+  return cachedBuiltWorkflow;
+}
+
 function stepContent(output, nodeId) {
   const step = output.steps.find((s) => s.nodeId === nodeId);
   return unwrap(step?.output);
@@ -548,6 +558,11 @@ export async function runOmegaPass({
   repo = null,
   dryRun = true,
   since = undefined,
+  runId = undefined,
+  timeoutMs = undefined,
+  maxRetries = undefined,
+  perPage = undefined,
+  maxPages = undefined,
   pass = 1,
   checkpointDir = "runs",
   fresh = false,
@@ -557,8 +572,16 @@ export async function runOmegaPass({
     throw new Error(`Omega package @future-agi/omega-core is not available: ${omegaImportError?.message ?? "import failed"}`);
   }
   const { AgentWorkflowRunner, OmegaRuntime, ToolRegistry, ProviderRegistry, echoModel } = omega;
-  const built = buildWorkflow();
-  const input = { repo, dryRun, ...(since ? { since } : {}) };
+  const built = getBuiltWorkflow();
+  const baseInput = {
+    repo,
+    dryRun,
+    ...(since ? { since } : {}),
+    ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+    ...(maxRetries !== undefined ? { maxRetries } : {}),
+    ...(perPage !== undefined ? { perPage } : {}),
+    ...(maxPages !== undefined ? { maxPages } : {}),
+  };
   const checkpointPath = join(checkpointDir, "checkpoint.json");
 
   let resumeFrom = null;
@@ -572,7 +595,7 @@ export async function runOmegaPass({
     }
     if (inspected.ok) {
       const saved = inspected.record;
-      if (!isSameWorkflowIdentity(saved, input)) {
+      if (!isSameWorkflowIdentity(saved, baseInput)) {
         await log(`omega checkpoint in ${checkpointDir} is for a different input, starting a fresh run`);
       } else if (saved.checkpoint.phase === "finished") {
         await log(`omega checkpoint in ${checkpointDir} is finished, starting a fresh pass`);
@@ -582,6 +605,12 @@ export async function runOmegaPass({
       }
     }
   }
+
+  // Preserve original runId when resuming; generate a new unique ID only for fresh runs.
+  const effectiveRunId = resumeFrom
+    ? (resumeFrom.input?.runId ?? resumeFrom.workflowRunId ?? runId ?? `pw-${randomUUID().slice(0, 8)}`)
+    : (runId ?? `pw-${randomUUID().slice(0, 8)}`);
+  const input = { ...baseInput, runId: effectiveRunId };
 
   const save = checkpointSaver(checkpointDir, input, { pass, stepStates: initialStepStates });
   const onEvent = async (event) => {
@@ -635,11 +664,13 @@ export async function runOmegaPass({
   const checked = dedupePromisesById(reportStep.checked ?? verifyStep.checked ?? []);
   const fixes = dedupeFixes(reportStep.fixes ?? fixesStep.fixes ?? []);
   const fetchedMeta = reportStep.fetchedMeta ?? fixesStep.fetchedMeta ?? verifyStep.fetchedMeta ?? mineStep.fetchedMeta ?? null;
+  const reportedRunId = reportStep.runId ?? effectiveRunId;
 
   return {
     status: output.status,
     workflowId: output.workflowId,
     workflowRunId: output.id,
+    runId: reportedRunId,
     pass,
     resumed,
     checkpointPath,
