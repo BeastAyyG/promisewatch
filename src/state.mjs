@@ -30,3 +30,23 @@ export async function step(state, path, name, fn, log) {
   log(`done ${name}`);
   return result;
 }
+
+export function getRepoFetchState(state, repo) {
+  if (!state || typeof state !== "object" || !repo) return null;
+  const entry = state.githubFetch?.[repo];
+  if (!entry || typeof entry !== "object") return null;
+  return entry;
+}
+
+export function recordRepoFetchSuccess(state, repo, meta) {
+  if (!state || typeof state !== "object" || !repo || !meta?.fetchedAt) return state;
+  if (!state.githubFetch || typeof state.githubFetch !== "object") {
+    state.githubFetch = {};
+  }
+  state.githubFetch[repo] = {
+    lastSuccessfulFetchAt: meta.fetchedAt,
+    counts: meta.counts ?? null,
+    truncated: Boolean(meta.truncated),
+  };
+  return state;
+}

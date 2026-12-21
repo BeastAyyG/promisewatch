@@ -33,7 +33,7 @@ import { extractPromises, dedupe } from "./promises.mjs";
 import { verify, isSafeToAutoFix } from "./verifier.mjs";
 import { proposeFix } from "./fixer.mjs";
 import { morningReport } from "./report.mjs";
-import { loadState, saveState, step } from "./state.mjs";
+import { loadState, saveState, step, getRepoFetchState, recordRepoFetchSuccess } from "./state.mjs";
 import { fetchRepo } from "./github.mjs";
 import { omegaAvailable, omegaImportError, runOmegaPass } from "./omega-workflow.mjs";
 
@@ -111,7 +111,15 @@ export async function runCli(argv = process.argv.slice(2)) {
   async function onePlainPass(pass) {
     const prefix = `pass-${pass}`;
     const data = await step(state, statePath, `${prefix}:fetch`, async () => {
-      if (repo) return fetchRepo(repo);
+      if (repo) {
+        const prevFetch = getRepoFetchState(state, repo);
+        const result = await fetchRepo(repo, {
+          since: prevFetch?.lastSuccessfulFetchAt ?? undefined,
+        });
+        // Recorded only after fetchRepo succeeds; step() persists state atomically.
+        recordRepoFetchSuccess(state, repo, result.meta);
+        return result;
+      }
       return JSON.parse(await readFile("examples/demo-repo.json", "utf8"));
     }, log);
 
