@@ -21,6 +21,7 @@ import { verify, isSafeToAutoFix } from "./verifier.mjs";
 import { proposeFix } from "./fixer.mjs";
 import { morningReport } from "./report.mjs";
 import { fetchRepo, redactSecret } from "./github.mjs";
+import { getSonarStatus } from "./sonar.mjs";
 
 export const CHECKPOINT_VERSION = 1;
 const WORKFLOW_ID = "promisewatch-night";
@@ -211,6 +212,14 @@ export const tools = {
       report,
     };
   },
+  sonar_status: async (rawInput) => {
+    const input = unwrap(rawInput);
+    return getSonarStatus({
+      branch: input.branch ?? undefined,
+      pageSize: input.pageSize ?? undefined,
+      timeoutMs: input.timeoutMs ?? undefined,
+    });
+  },
 };
 
 export function describeWorkflow() {
@@ -229,6 +238,7 @@ export function describeWorkflow() {
       "reporter_agent (Omega agent, echo model, no tools)",
       "output",
     ],
+    extraTools: ["sonar_status (SonarQube Cloud Quality Gate, open issues, hotspots)"],
     resume: "versioned checkpoint.json saved atomically after every superstep; discovery finds latest recoverable pass across runs/ and runs/omega-pass-<n>/",
     omegaAvailable,
   };
@@ -546,6 +556,20 @@ function getBuiltWorkflow() {
   return cachedBuiltWorkflow;
 }
 
+export function createSonarStatusTool() {
+  if (!omega) {
+    throw new Error(`Omega package @future-agi/omega-core is not available: ${omegaImportError?.message ?? "import failed"}`);
+  }
+  const { tool } = omega;
+  return tool({
+    name: "sonar_status",
+    description: "Fetch real SonarQube Cloud Quality Gate status, open issues, severity summary, and security hotspots.",
+    inputSchema: { type: "object", additionalProperties: true },
+    annotations: { readOnly: true, idempotent: true },
+    execute: tools.sonar_status,
+  });
+}
+
 function stepContent(output, nodeId) {
   const step = output.steps.find((s) => s.nodeId === nodeId);
   return unwrap(step?.output);
@@ -627,6 +651,7 @@ export async function runOmegaPass({
 
   const toolRegistry = new ToolRegistry();
   for (const t of built.tools) toolRegistry.register(t);
+  toolRegistry.register(createSonarStatusTool());
   const providerRegistry = new ProviderRegistry();
   providerRegistry.register(echoModel()); // keyless, free, never calls tools
   const runtime = new OmegaRuntime({ providers: providerRegistry, tools: toolRegistry });
