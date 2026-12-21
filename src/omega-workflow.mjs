@@ -192,7 +192,9 @@ export const tools = {
     const checked = dedupePromisesById(input.checked ?? []);
     const fixes = dedupeFixes(input.fixes ?? []);
     const report = morningReport(checked, {
+      runId: input.runId ?? input.workflowRunId ?? "demo",
       repo: input.repo ?? "demo",
+      fixes,
       failures: input.failures ?? [],
     });
     return {

@@ -159,7 +159,12 @@ export async function runCli(argv = process.argv.slice(2)) {
     }, log);
     await log(`fix proposals: ${fixes.length} (dryRun=${dryRun})`);
 
-    const report = morningReport(checked, { runId: state.runId, repo: repo ?? "demo", failures });
+    const report = morningReport(checked, {
+      runId: state.runId,
+      repo: repo ?? "demo",
+      fixes,
+      failures,
+    });
     await writeFile("runs/morning-report.md", report);
     await log("morning report written to runs/morning-report.md");
     return checked;
