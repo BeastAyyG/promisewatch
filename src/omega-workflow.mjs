@@ -4,27 +4,35 @@
 // - Omega (Future AGI, @future-agi/omega-core) owns orchestration: defineWorkflow
 //   builds the graph, AgentWorkflowRunner executes it one step per superstep,
 //   and every superstep checkpoint is saved to disk synchronously in onEvent
-//   (temp file plus rename, the cookbook 39 pattern). Restarting with a
-//   checkpoint present resumes with runner.resume, so finished steps are
-//   skipped, not repeated. That is the pull-the-plug path.
+//   (atomic temp file plus rename with .bak fallback). Restarting discovers
+//   unfinished checkpoints across passes (pass 1 and omega-pass-<n>) and
+//   resumes with runner.resume so finished steps are skipped, not repeated.
 // - The work inside each step is deterministic code from promises.mjs,
 //   verifier.mjs, fixer.mjs and report.mjs, exposed to Omega as tools
-//   (mine_promises, verify_promises, safe_fixes, morning_report). Promise
-//   extraction, classification and verification are regex and keyword rules,
-//   not model calls.
+//   (mine_promises, verify_promises, safe_fixes, morning_report).
 // - Between tool steps, Omega agent steps (miner, verifier, fixer, reporter)
-//   run on the keyless echo model with tools: []. The echo model only echoes
-//   its input; it decides nothing and calls no tools. It exists so the agent
-//   steps execute for real with no API key and no spend. Point the agents at
-//   a real model later and they can summarize each step, but nothing in the
-//   current results depends on a model.
-import { readFileSync, renameSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+//   run on the keyless echo model with tools: []. They echo their input and
+//   decide nothing; deterministic tools above do the work.
+import {
+  readFileSync,
+  renameSync,
+  writeFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  copyFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { extractPromises, dedupe } from "./promises.mjs";
 import { verify, isSafeToAutoFix } from "./verifier.mjs";
 import { proposeFix } from "./fixer.mjs";
 import { morningReport } from "./report.mjs";
-import { fetchRepo } from "./github.mjs";
+import { fetchRepo, redactSecret } from "./github.mjs";
+
+export const CHECKPOINT_VERSION = 1;
+const WORKFLOW_ID = "promisewatch-night";
+const OMEGA_PASS_PREFIX = "omega-pass-";
+const SENSITIVE_KEY_RE = /token|authorization|secret|password|apikey|api_key/i;
 
 async function loadOmega() {
   try {
@@ -49,6 +57,60 @@ function unwrap(input) {
   return input ?? {};
 }
 
+function sanitizeInput(input) {
+  if (!input || typeof input !== "object") return null;
+  const out = {};
+  for (const [k, v] of Object.entries(input)) {
+    if (SENSITIVE_KEY_RE.test(k)) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
+function sanitizeErrorMessage(err) {
+  const raw = err?.message ?? String(err ?? "unknown error");
+  return redactSecret(raw, process.env.GITHUB_TOKEN);
+}
+
+function dedupePromisesById(list) {
+  const seen = new Set();
+  const out = [];
+  for (const p of Array.isArray(list) ? list : []) {
+    if (!p || typeof p !== "object") continue;
+    const key = p.id ?? `${p.kind ?? ""}|${p.text ?? ""}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(p);
+  }
+  return out;
+}
+
+function dedupeEvidence(list) {
+  const seen = new Set();
+  const out = [];
+  for (const ev of Array.isArray(list) ? list : []) {
+    if (!ev || typeof ev !== "object") continue;
+    const key = `${ev.type ?? ""}|${ev.url ?? ""}|${ev.title ?? ""}|${ev.date ?? ""}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(ev);
+  }
+  return out;
+}
+
+function dedupeFixes(list) {
+  const seen = new Set();
+  const out = [];
+  for (const fix of Array.isArray(list) ? list : []) {
+    if (!fix || typeof fix !== "object") continue;
+    const key = fix.promiseId ?? fix.prompt ?? JSON.stringify(fix);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(fix);
+  }
+  return out;
+}
+
 function countsOf(checked) {
   const by = (s) => checked.filter((p) => p.status === s).length;
   return {
@@ -60,28 +122,44 @@ function countsOf(checked) {
   };
 }
 
-// Plain tool implementations. Each is idempotent: rerunning after a kill is
-// safe because promise ids are stable (source id plus index) and fixes are
-// proposals unless --apply-fixes was passed. State is carried forward in the
-// return value so later steps (and a resumed run) have everything they need.
+// Plain tool implementations. Each is idempotent and deduplicates outputs so
+// rerunning or resuming after an interruption never duplicates promises,
+// evidence, or fix proposals.
 export const tools = {
   mine_promises: async (rawInput) => {
     const input = unwrap(rawInput);
     const repo = input.repo ?? null;
+    const since = input.since ?? undefined;
     const data = repo
-      ? await fetchRepo(repo)
+      ? await fetchRepo(repo, { since })
       : JSON.parse(readFileSync("examples/demo-repo.json", "utf8"));
-    const promises = dedupe(data.sources.flatMap(extractPromises));
-    return { repo, dryRun: input.dryRun !== false, promises, evidence: data.evidence ?? [] };
+    const promises = dedupePromisesById(dedupe((data.sources ?? []).flatMap(extractPromises)));
+    const evidence = dedupeEvidence(data.evidence ?? []);
+    return {
+      repo,
+      dryRun: input.dryRun !== false,
+      since: since ?? null,
+      fetchedMeta: data.meta ?? null,
+      promises,
+      evidence,
+    };
   },
   verify_promises: async (rawInput) => {
     const input = unwrap(rawInput);
-    const checked = (input.promises ?? []).map((p) => verify(p, input.evidence ?? []));
-    return { repo: input.repo ?? null, dryRun: input.dryRun !== false, checked, counts: countsOf(checked) };
+    const promises = dedupePromisesById(input.promises ?? []);
+    const evidence = dedupeEvidence(input.evidence ?? []);
+    const checked = promises.map((p) => verify(p, evidence));
+    return {
+      repo: input.repo ?? null,
+      dryRun: input.dryRun !== false,
+      fetchedMeta: input.fetchedMeta ?? null,
+      checked,
+      counts: countsOf(checked),
+    };
   },
   safe_fixes: async (rawInput) => {
     const input = unwrap(rawInput);
-    const checked = input.checked ?? [];
+    const checked = dedupePromisesById(input.checked ?? []);
     const dryRun = input.dryRun !== false;
     const fixes = [];
     const failures = [];
@@ -89,23 +167,33 @@ export const tools = {
       try {
         fixes.push(await proposeFix(p, { dryRun }));
       } catch (e) {
-        failures.push(`Tirion fix failed for "${p.text}": ${e.message}`);
+        failures.push(`Tirion fix failed for "${p.text}": ${sanitizeErrorMessage(e)}`);
       }
     }
-    return { repo: input.repo ?? null, dryRun, checked, counts: countsOf(checked), fixes, failures };
+    return {
+      repo: input.repo ?? null,
+      dryRun,
+      fetchedMeta: input.fetchedMeta ?? null,
+      checked,
+      counts: countsOf(checked),
+      fixes: dedupeFixes(fixes),
+      failures,
+    };
   },
   morning_report: async (rawInput) => {
     const input = unwrap(rawInput);
-    const checked = input.checked ?? [];
+    const checked = dedupePromisesById(input.checked ?? []);
+    const fixes = dedupeFixes(input.fixes ?? []);
     const report = morningReport(checked, {
       repo: input.repo ?? "demo",
       failures: input.failures ?? [],
     });
     return {
       repo: input.repo ?? null,
+      fetchedMeta: input.fetchedMeta ?? null,
       checked,
       counts: countsOf(checked),
-      fixes: input.fixes ?? [],
+      fixes,
       failures: input.failures ?? [],
       report,
     };
@@ -114,7 +202,8 @@ export const tools = {
 
 export function describeWorkflow() {
   return {
-    id: "promisewatch-night",
+    id: WORKFLOW_ID,
+    version: CHECKPOINT_VERSION,
     steps: [
       "input",
       "mine (tool mine_promises)",
@@ -127,33 +216,255 @@ export function describeWorkflow() {
       "reporter_agent (Omega agent, echo model, no tools)",
       "output",
     ],
-    resume: "checkpoint.json saved after every superstep; restart resumes, finished steps never repeat",
+    resume: "versioned checkpoint.json saved atomically after every superstep; discovery finds latest recoverable pass across runs/ and runs/omega-pass-<n>/",
     omegaAvailable,
   };
 }
 
-// Checkpoint persistence: synchronous temp file plus rename inside onEvent,
-// so a kill between supersteps never leaves a torn checkpoint behind.
-export function saveCheckpoint(dir, workflowRunId, checkpoint, input) {
-  mkdirSync(dir, { recursive: true });
-  const file = join(dir, "checkpoint.json");
-  writeFileSync(`${file}.tmp`, JSON.stringify({ workflowRunId, input: input ?? null, checkpoint }));
-  renameSync(`${file}.tmp`, file);
-  return file;
+function isValidCheckpointShape(record) {
+  if (!record || typeof record !== "object" || Array.isArray(record)) return false;
+  const cp = record.checkpoint;
+  if (!cp || typeof cp !== "object" || Array.isArray(cp)) return false;
+  if (!Array.isArray(cp.completedNodeIds) || !Array.isArray(cp.nextNodeIds)) return false;
+  if (typeof cp.phase !== "string") return false;
+  return true;
 }
 
-export function checkpointSaver(dir, input) {
-  mkdirSync(dir, { recursive: true });
-  return (event) => {
-    if (event.kind !== "workflow.checkpointed" || !event.checkpoint) return;
-    saveCheckpoint(dir, event.workflowRunId, event.checkpoint, input);
+function normalizeStepStates(rawStates, checkpoint) {
+  const states = {};
+  if (rawStates && typeof rawStates === "object" && !Array.isArray(rawStates)) {
+    for (const [nodeId, info] of Object.entries(rawStates)) {
+      if (!info || typeof info !== "object") continue;
+      // A step still marked "running" in a persisted checkpoint was interrupted by a crash/kill.
+      const status = info.status === "running" && checkpoint?.phase !== "finished"
+        ? "interrupted"
+        : info.status;
+      states[nodeId] = { ...info, status };
+    }
+  }
+  for (const nodeId of checkpoint?.completedNodeIds ?? []) {
+    if (!states[nodeId]) states[nodeId] = { status: "succeeded", attempts: 1 };
+    else if (states[nodeId].status !== "succeeded") states[nodeId].status = "succeeded";
+  }
+  for (const nodeId of checkpoint?.nextNodeIds ?? []) {
+    if (!states[nodeId]) states[nodeId] = { status: "pending", attempts: 0 };
+  }
+  return states;
+}
+
+function parseCheckpointFile(file) {
+  if (!existsSync(file)) return { ok: false, reason: "missing" };
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(file, "utf8"));
+  } catch (e) {
+    return { ok: false, reason: `corrupt JSON: ${e.message}` };
+  }
+  const version = parsed?.version ?? 0;
+  if (typeof version !== "number" || !Number.isInteger(version) || version < 0) {
+    return { ok: false, reason: "invalid checkpoint version" };
+  }
+  if (version > CHECKPOINT_VERSION) {
+    return { ok: false, reason: `unsupported checkpoint version ${version} (max ${CHECKPOINT_VERSION})` };
+  }
+  if (!isValidCheckpointShape(parsed)) {
+    return { ok: false, reason: "invalid checkpoint structure" };
+  }
+  return {
+    ok: true,
+    record: {
+      ...parsed,
+      version,
+      workflowId: parsed.workflowId ?? WORKFLOW_ID,
+      repo: parsed.repo ?? parsed.input?.repo ?? null,
+      pass: Number.isInteger(parsed.pass) && parsed.pass >= 1 ? parsed.pass : null,
+      stepStates: normalizeStepStates(parsed.stepStates, parsed.checkpoint),
+    },
   };
 }
 
-export function loadCheckpoint(dir) {
+export function inspectCheckpoint(dir) {
   const file = join(dir, "checkpoint.json");
-  if (!existsSync(file)) return null;
-  return JSON.parse(readFileSync(file, "utf8"));
+  const primary = parseCheckpointFile(file);
+  if (primary.ok) return { ...primary, file, recoveredFromBackup: false };
+  if (primary.reason === "missing") {
+    const backup = parseCheckpointFile(`${file}.bak`);
+    if (backup.ok) return { ...backup, file, recoveredFromBackup: true, primaryError: primary.reason };
+    return { ok: false, reason: "missing", file };
+  }
+  const backup = parseCheckpointFile(`${file}.bak`);
+  if (backup.ok) {
+    return { ...backup, file, recoveredFromBackup: true, primaryError: primary.reason };
+  }
+  return { ...primary, file };
+}
+
+export function loadCheckpoint(dir) {
+  const inspected = inspectCheckpoint(dir);
+  return inspected.ok ? inspected.record : null;
+}
+
+function isSameWorkflowIdentity(saved, input) {
+  const savedRepo = saved?.repo ?? saved?.input?.repo ?? null;
+  const savedDryRun = saved?.input?.dryRun ?? true;
+  const targetRepo = input?.repo ?? null;
+  const targetDryRun = input?.dryRun ?? true;
+  return savedRepo === targetRepo && savedDryRun === targetDryRun;
+}
+
+function parsePassDirName(name) {
+  if (!name.startsWith(OMEGA_PASS_PREFIX)) return null;
+  const suffix = name.slice(OMEGA_PASS_PREFIX.length);
+  if (!suffix) return null;
+  for (let i = 0; i < suffix.length; i += 1) {
+    const code = suffix.charCodeAt(i);
+    if (code < 48 || code > 57) return null;
+  }
+  const n = Number(suffix);
+  return Number.isInteger(n) && n >= 2 ? n : null;
+}
+
+export function checkpointDirForPass(baseDir, pass) {
+  return pass <= 1 ? baseDir : join(baseDir, `${OMEGA_PASS_PREFIX}${pass}`);
+}
+
+export function discoverCheckpoints(baseDir, input = null) {
+  const all = [];
+  const invalid = [];
+  if (!existsSync(baseDir)) {
+    return { all, invalid, resumable: [], latestCompletedPass: 0, nextPass: 1 };
+  }
+
+  const candidates = [{ pass: 1, dir: baseDir }];
+  for (const entry of readdirSync(baseDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const pass = parsePassDirName(entry.name);
+    if (pass !== null) candidates.push({ pass, dir: join(baseDir, entry.name) });
+  }
+  candidates.sort((a, b) => a.pass - b.pass);
+
+  for (const c of candidates) {
+    const inspected = inspectCheckpoint(c.dir);
+    if (!inspected.ok) {
+      if (inspected.reason !== "missing") {
+        invalid.push({ pass: c.pass, dir: c.dir, file: inspected.file, reason: inspected.reason });
+      }
+      continue;
+    }
+    const record = inspected.record;
+    if (input && !isSameWorkflowIdentity(record, input)) continue;
+    all.push({
+      pass: record.pass ?? c.pass,
+      dir: c.dir,
+      file: inspected.file,
+      recoveredFromBackup: inspected.recoveredFromBackup,
+      primaryError: inspected.primaryError ?? null,
+      record,
+    });
+  }
+
+  const resumable = all
+    .filter((item) => item.record.checkpoint.phase !== "finished")
+    .sort((a, b) => b.pass - a.pass);
+  const completedPasses = all
+    .filter((item) => item.record.checkpoint.phase === "finished")
+    .map((item) => item.pass);
+  const latestCompletedPass = completedPasses.length > 0 ? Math.max(...completedPasses) : 0;
+  const nextPass = resumable.length > 0 ? resumable[0].pass : latestCompletedPass + 1;
+
+  return { all, invalid, resumable, latestCompletedPass, nextPass };
+}
+
+function stableSignature(payload) {
+  return JSON.stringify({
+    workflowRunId: payload.workflowRunId,
+    input: payload.input,
+    checkpoint: payload.checkpoint,
+    stepStates: payload.stepStates,
+  });
+}
+
+// Checkpoint persistence: validates payload, skips unchanged writes, backs up
+// the previous valid checkpoint, and writes atomically via temp file + rename.
+export function saveCheckpoint(dir, workflowRunId, checkpoint, input, meta = {}) {
+  if (!checkpoint || typeof checkpoint !== "object" || Array.isArray(checkpoint)) {
+    throw new Error("Refusing to persist invalid checkpoint payload.");
+  }
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, "checkpoint.json");
+  const safeInput = sanitizeInput(input);
+  const stepStates = meta.stepStates && typeof meta.stepStates === "object"
+    ? meta.stepStates
+    : normalizeStepStates(null, checkpoint);
+
+  const payload = {
+    version: CHECKPOINT_VERSION,
+    workflowId: meta.workflowId ?? WORKFLOW_ID,
+    workflowRunId: workflowRunId ?? null,
+    repo: safeInput?.repo ?? null,
+    pass: Number.isInteger(meta.pass) && meta.pass >= 1 ? meta.pass : 1,
+    updatedAt: meta.updatedAt ?? new Date().toISOString(),
+    input: safeInput,
+    stepStates,
+    checkpoint,
+  };
+
+  if (existsSync(file)) {
+    const existing = parseCheckpointFile(file);
+    if (existing.ok) {
+      if (stableSignature(existing.record) === stableSignature(payload)) {
+        return file; // skip redundant identical write
+      }
+      const bakTmp = `${file}.bak.tmp`;
+      copyFileSync(file, bakTmp);
+      renameSync(bakTmp, `${file}.bak`);
+    }
+  }
+
+  const tmp = `${file}.tmp`;
+  writeFileSync(tmp, JSON.stringify(payload));
+  renameSync(tmp, file);
+  return file;
+}
+
+export function checkpointSaver(dir, input, meta = {}) {
+  mkdirSync(dir, { recursive: true });
+  const stepStates = meta.stepStates ? { ...meta.stepStates } : {};
+  return (event) => {
+    if (event.kind === "workflow.step.started" && event.nodeId) {
+      const prev = stepStates[event.nodeId] ?? { attempts: 0 };
+      stepStates[event.nodeId] = {
+        ...prev,
+        status: "running",
+        attempts: (prev.attempts ?? 0) + 1,
+        startedAt: new Date().toISOString(),
+        error: null,
+      };
+      return;
+    }
+    if (event.kind === "workflow.step.finished" && event.nodeId) {
+      const prev = stepStates[event.nodeId] ?? { attempts: 1 };
+      stepStates[event.nodeId] = {
+        ...prev,
+        status: "succeeded",
+        finishedAt: new Date().toISOString(),
+        error: null,
+      };
+      return;
+    }
+    if (event.kind === "workflow.step.failed" && event.nodeId) {
+      const prev = stepStates[event.nodeId] ?? { attempts: 1 };
+      stepStates[event.nodeId] = {
+        ...prev,
+        status: "failed",
+        finishedAt: new Date().toISOString(),
+        error: sanitizeErrorMessage(event.error),
+      };
+      return;
+    }
+    if (event.kind !== "workflow.checkpointed" || !event.checkpoint) return;
+    saveCheckpoint(dir, event.workflowRunId, event.checkpoint, input, { ...meta, stepStates });
+  };
 }
 
 function buildWorkflow() {
@@ -190,9 +501,6 @@ function buildWorkflow() {
     }),
   ];
   const byName = Object.fromEntries(omegaTools.map((t) => [t.name, t]));
-  // Echo model, no tools: these agent steps execute on Omega for real, but
-  // with the echo model they only echo the previous step output. They make
-  // no decisions; the deterministic tools above do the work.
   const reviewer = (id, name, instructions) =>
     agent({ id, name, instructions, model: "echo", tools: [] });
   const minerAgent = reviewer("miner", "Miner", "Review the mined promise statements and note anything odd.");
@@ -200,11 +508,8 @@ function buildWorkflow() {
   const fixerAgent = reviewer("fixer", "Fixer", "Review the proposed safe fixes. Nothing merges on its own.");
   const reporterAgent = reviewer("reporter", "Morning Report", "Review the morning report before it is handed over.");
 
-  // Sequential graph, one step per superstep. Tool steps after an agent step
-  // take their input from the earlier tool step (inputFrom), because the
-  // agent step output is model text, not the structured tool result.
   return defineWorkflow({
-    id: "promisewatch-night",
+    id: WORKFLOW_ID,
     name: "PromiseWatch night shift",
     description: "Mine, verify and take care of promise statements overnight, with checkpoint resume.",
     steps: [
@@ -228,12 +533,13 @@ function stepContent(output, nodeId) {
 }
 
 // Run one PromiseWatch pass on Omega. Resumes from checkpointDir/checkpoint.json
-// when an unfinished checkpoint for the same input is present (pull-the-plug),
-// unless fresh is set. A finished checkpoint starts a new pass, which is what
-// repeated night-shift passes want.
+// when an unfinished checkpoint for the same workflow identity is present
+// (pull-the-plug), unless fresh is set. A finished checkpoint starts a new pass.
 export async function runOmegaPass({
   repo = null,
   dryRun = true,
+  since = undefined,
+  pass = 1,
   checkpointDir = "runs",
   fresh = false,
   log = () => {},
@@ -243,17 +549,39 @@ export async function runOmegaPass({
   }
   const { AgentWorkflowRunner, OmegaRuntime, ToolRegistry, ProviderRegistry, echoModel } = omega;
   const built = buildWorkflow();
-  const input = { repo, dryRun };
+  const input = { repo, dryRun, ...(since ? { since } : {}) };
   const checkpointPath = join(checkpointDir, "checkpoint.json");
 
-  const save = checkpointSaver(checkpointDir, input);
-  // onEvent is awaited by the runner, so checkpoint writes and log lines
-  // land in order before the next superstep starts.
+  let resumeFrom = null;
+  let initialStepStates = {};
+  if (!fresh) {
+    const inspected = inspectCheckpoint(checkpointDir);
+    if (inspected.recoveredFromBackup) {
+      await log(`omega checkpoint ${checkpointPath} was invalid (${inspected.primaryError}); recovered from backup ${checkpointPath}.bak`);
+    } else if (!inspected.ok && inspected.reason !== "missing") {
+      await log(`omega checkpoint ${checkpointPath} is unusable (${inspected.reason}); starting a fresh run`);
+    }
+    if (inspected.ok) {
+      const saved = inspected.record;
+      if (!isSameWorkflowIdentity(saved, input)) {
+        await log(`omega checkpoint in ${checkpointDir} is for a different input, starting a fresh run`);
+      } else if (saved.checkpoint.phase === "finished") {
+        await log(`omega checkpoint in ${checkpointDir} is finished, starting a fresh pass`);
+      } else {
+        resumeFrom = saved;
+        initialStepStates = saved.stepStates ?? {};
+      }
+    }
+  }
+
+  const save = checkpointSaver(checkpointDir, input, { pass, stepStates: initialStepStates });
   const onEvent = async (event) => {
     save(event);
     if (event.kind === "workflow.step.started") await log(`omega step started: ${event.nodeId}`);
     if (event.kind === "workflow.step.finished") await log(`omega step finished: ${event.nodeId}`);
-    if (event.kind === "workflow.step.failed") await log(`omega step failed: ${event.nodeId}: ${event.error ?? "unknown error"}`);
+    if (event.kind === "workflow.step.failed") {
+      await log(`omega step failed: ${event.nodeId}: ${sanitizeErrorMessage(event.error)}`);
+    }
     if (event.kind === "workflow.checkpointed" && event.checkpoint) {
       await log(`omega checkpoint saved: superstep ${event.checkpoint.superstep}, phase ${event.checkpoint.phase}, next [${event.checkpoint.nextNodeIds.join(", ")}] -> ${checkpointPath}`);
     }
@@ -267,55 +595,50 @@ export async function runOmegaPass({
   const runner = new AgentWorkflowRunner({
     runtime,
     agents: built.agents.map((a) => a.spec ?? a),
-    // No durable tool journal: completed steps are skipped via the workflow
-    // checkpoint itself, and every tool here is idempotent if it does rerun.
     journal: false,
     onEvent,
   });
 
-  let resumeFrom = null;
-  if (!fresh) {
-    const saved = loadCheckpoint(checkpointDir);
-    if (saved?.checkpoint) {
-      const sameInput = JSON.stringify(saved.input ?? null) === JSON.stringify(input);
-      if (!sameInput) {
-        await log(`omega checkpoint in ${checkpointDir} is for a different input, starting a fresh run`);
-      } else if (saved.checkpoint.phase === "finished") {
-        await log(`omega checkpoint in ${checkpointDir} is finished, starting a fresh pass`);
-      } else {
-        resumeFrom = saved;
-      }
-    }
-  }
-
   let output;
   let resumed = false;
   if (resumeFrom) {
+    const resumeInput = resumeFrom.input ? { ...input, ...sanitizeInput(resumeFrom.input) } : input;
     await log(`omega resuming from checkpoint ${checkpointPath} (phase ${resumeFrom.checkpoint.phase}, completed [${resumeFrom.checkpoint.completedNodeIds.join(", ")}], next [${resumeFrom.checkpoint.nextNodeIds.join(", ")}])`);
     try {
-      output = await runner.resume(built.workflow, { input }, { checkpoint: resumeFrom.checkpoint });
+      output = await runner.resume(built.workflow, { input: resumeInput }, { checkpoint: resumeFrom.checkpoint });
       resumed = true;
     } catch (e) {
-      await log(`omega resume failed (${e.message}), starting a fresh run instead`);
+      await log(`omega resume failed (${sanitizeErrorMessage(e)}), starting a fresh run instead`);
       output = await runner.run(built.workflow, { input });
     }
   } else {
     output = await runner.run(built.workflow, { input });
   }
 
+  if (!output || typeof output !== "object" || !Array.isArray(output.steps)) {
+    throw new Error("Omega workflow returned an unexpected response shape.");
+  }
+
   const reportStep = stepContent(output, "morning_report");
-  const checked = reportStep.checked ?? stepContent(output, "verify").checked ?? [];
-  const fixes = reportStep.fixes ?? stepContent(output, "safe_fixes").fixes ?? [];
+  const verifyStep = stepContent(output, "verify");
+  const fixesStep = stepContent(output, "safe_fixes");
+  const mineStep = stepContent(output, "mine");
+  const checked = dedupePromisesById(reportStep.checked ?? verifyStep.checked ?? []);
+  const fixes = dedupeFixes(reportStep.fixes ?? fixesStep.fixes ?? []);
+  const fetchedMeta = reportStep.fetchedMeta ?? fixesStep.fetchedMeta ?? verifyStep.fetchedMeta ?? mineStep.fetchedMeta ?? null;
+
   return {
     status: output.status,
     workflowId: output.workflowId,
     workflowRunId: output.id,
+    pass,
     resumed,
     checkpointPath,
     checkpoints: output.checkpoints,
     steps: output.steps.map((s) => ({ nodeId: s.nodeId, kind: s.kind, status: s.status })),
     checked,
     fixes,
+    fetchedMeta,
     failures: reportStep.failures ?? [],
     counts: countsOf(checked),
     report: reportStep.report ?? null,

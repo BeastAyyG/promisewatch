@@ -35,7 +35,13 @@ import { proposeFix } from "./fixer.mjs";
 import { morningReport } from "./report.mjs";
 import { loadState, saveState, step, getRepoFetchState, recordRepoFetchSuccess } from "./state.mjs";
 import { fetchRepo } from "./github.mjs";
-import { omegaAvailable, omegaImportError, runOmegaPass } from "./omega-workflow.mjs";
+import {
+  omegaAvailable,
+  omegaImportError,
+  runOmegaPass,
+  discoverCheckpoints,
+  checkpointDirForPass,
+} from "./omega-workflow.mjs";
 
 export function parseArgs(argv = process.argv.slice(2)) {
   return Object.fromEntries(
@@ -77,13 +83,16 @@ export async function runCli(argv = process.argv.slice(2)) {
   }
 
   // One pass on Omega. Pass 1 checkpoints to runs/checkpoint.json, later
-  // passes to runs/omega-pass-<n>/checkpoint.json, so a crash during any pass
-  // resumes that pass on restart and earlier pass evidence stays on disk.
+  // passes to runs/omega-pass-<n>/checkpoint.json. On restart, discovery finds
+  // any unfinished pass so we resume it instead of restarting at pass 1.
   async function oneOmegaPass(pass) {
-    const checkpointDir = pass === 1 ? "runs" : `runs/omega-pass-${pass}`;
+    const checkpointDir = checkpointDirForPass("runs", pass);
+    const prevFetch = repo ? getRepoFetchState(state, repo) : null;
     const result = await runOmegaPass({
       repo,
       dryRun,
+      since: prevFetch?.lastSuccessfulFetchAt ?? undefined,
+      pass,
       checkpointDir,
       fresh,
       log,
@@ -103,6 +112,14 @@ export async function runCli(argv = process.argv.slice(2)) {
     await log(`omega checkpoint evidence: ${result.checkpointPath}`);
     if (result.status !== "succeeded") {
       throw new Error(`omega workflow ended with status ${result.status}`);
+    }
+    if (repo && result.fetchedMeta?.fetchedAt) {
+      const prevMs = prevFetch?.lastSuccessfulFetchAt ? Date.parse(prevFetch.lastSuccessfulFetchAt) : NaN;
+      const nextMs = Date.parse(result.fetchedMeta.fetchedAt);
+      if (!Number.isFinite(prevMs) || (Number.isFinite(nextMs) && nextMs >= prevMs)) {
+        recordRepoFetchSuccess(state, repo, result.fetchedMeta);
+        await saveState(statePath, state);
+      }
     }
     return result.checked;
   }
@@ -150,6 +167,18 @@ export async function runCli(argv = process.argv.slice(2)) {
 
   const deadline = Date.now() + hours * 3600_000;
   let pass = 1;
+  if (useOmega && !fresh) {
+    const discovered = discoverCheckpoints("runs", { repo, dryRun });
+    for (const bad of discovered.invalid) {
+      await log(`ignoring invalid checkpoint ${bad.file}: ${bad.reason}`);
+    }
+    if (discovered.resumable.length > 0) {
+      pass = discovered.resumable[0].pass;
+      await log(`omega discovered unfinished checkpoint for pass ${pass} at ${discovered.resumable[0].file}`);
+    } else if (discovered.latestCompletedPass > 0) {
+      pass = discovered.nextPass;
+    }
+  }
   do {
     await log(`night shift pass ${pass} starting (repo=${repo ?? "demo"}, engine=${useOmega ? "omega" : "plain-fallback"})`);
     try {
