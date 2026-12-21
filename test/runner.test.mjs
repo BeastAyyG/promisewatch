@@ -57,8 +57,9 @@ test("runCli executes Omega demo pass and plain fallback pass in isolated temp d
     assert.match(log, /omega pass 1 succeeded/);
     assert.match(log, /morning report written to runs\/morning-report\.md/);
     const report = await readFile(join(omegaDir, "runs", "morning-report.md"), "utf8");
-    assert.match(report, /Kept \(2\)/);
-    assert.match(report, /Broken, needs you \(2\)/);
+    assert.match(report, /Kept \(1\)/);
+    assert.match(report, /In progress \(1\)/);
+    assert.match(report, /Pending \(2\)/);
     const checkpoint = JSON.parse(await readFile(join(omegaDir, "runs", "checkpoint.json"), "utf8"));
     assert.equal(checkpoint.checkpoint.phase, "finished");
   } finally {
@@ -111,7 +112,7 @@ test("runCli handles --repo with mocked fetch and logs pass failure on fetch err
     });
     const report = await readFile(join(dir, "runs", "morning-report.md"), "utf8");
     assert.match(report, /Repo: octo\/demo/);
-    assert.match(report, /Broken, needs you \(1\)/);
+    assert.match(report, /Pending \(1\)/);
 
     globalThis.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
     await withTempCwd(dir, async () => {
@@ -136,7 +137,9 @@ test("node src/runner.mjs runs identically as an isolated subprocess CLI", async
     assert.match(stdout, /omega pass 1 succeeded/);
     assert.match(stdout, /night shift finished/);
     const report = await readFile(join(dir, "runs", "morning-report.md"), "utf8");
-    assert.match(report, /Kept \(2\)/);
+    assert.match(report, /Kept \(1\)/);
+    assert.match(report, /In progress \(1\)/);
+    assert.match(report, /Pending \(2\)/);
     const checkpoint = JSON.parse(await readFile(join(dir, "runs", "checkpoint.json"), "utf8"));
     assert.equal(checkpoint.checkpoint.phase, "finished");
   } finally {

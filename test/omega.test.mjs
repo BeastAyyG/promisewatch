@@ -34,11 +34,11 @@ test("omega workflow executes end to end on demo data and writes a checkpoint", 
 
   assert.equal(result.status, "succeeded");
   assert.equal(result.resumed, false);
-  assert.deepEqual(result.counts, { mined: 4, kept: 2, broken: 2, inProgress: 0, open: 0 });
-  assert.equal(result.fixes.length, 1);
-  assert.equal(result.fixes[0].dryRun, true);
-  assert.match(result.report, /Kept \(2\)/);
-  assert.match(result.report, /Broken, needs you \(2\)/);
+  assert.deepEqual(result.counts, { mined: 4, kept: 1, broken: 0, inProgress: 1, open: 0 });
+  assert.equal(result.fixes.length, 0);
+  assert.match(result.report, /Kept \(1\)/);
+  assert.match(result.report, /In progress \(1\)/);
+  assert.match(result.report, /Pending \(2\)/);
 
   const stepIds = result.steps.map((s) => s.nodeId);
   for (const id of ["mine", "miner_agent", "verify", "verifier_agent", "safe_fixes", "fixer_agent", "morning_report", "reporter_agent"]) {
