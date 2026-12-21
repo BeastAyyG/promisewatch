@@ -1,16 +1,15 @@
 // PromiseWatch night shift runner.
 //
-// Default path: the agent team runs on Omega (see src/omega-workflow.mjs).
-// Omega executes mine -> verify -> safe_fixes -> morning_report tool steps
-// with miner, verifier, fixer and reporter agent steps between them, and
-// checkpoints after every superstep to runs/checkpoint.json. Kill the
-// process mid-pass, restart, and discovery resumes the latest unfinished pass.
+// Single scheduler: runSupervisedCycles() in src/supervisor.mjs owns multi-cycle
+// execution, drift-compensated intervals, persistent supervisor state, bounded
+// retries, rate-limit pauses, circuit breaker, and automatic JSONL journaling.
 //
-// Fallback: --no-omega runs the plain in-process path with runs/state.json
-// checkpoints. Supports --help, --version, structured logging, centralized
-// runtime config, graceful SIGINT/SIGTERM shutdown, and consistent exit codes.
+// Default path: each cycle runs on Omega (src/omega-workflow.mjs) with atomic
+// checkpointing and resume. Fallback: --no-omega runs the plain in-process path
+// with runs/state.json checkpoints.
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { randomUUID } from "node:crypto";
+import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { extractPromises, dedupe } from "./promises.mjs";
 import { verify, isSafeToAutoFix } from "./verifier.mjs";
@@ -18,6 +17,10 @@ import { proposeFix, redactSensitiveContent } from "./fixer.mjs";
 import { morningReport } from "./report.mjs";
 import { loadState, saveState, step, getRepoFetchState, recordRepoFetchSuccess } from "./state.mjs";
 import { fetchRepo } from "./github.mjs";
+import { hasLiveModelEnv, resolveModelProvider } from "./model-provider.mjs";
+import { createRunJournal, defaultJournalPath } from "./journal.mjs";
+import { acquireRunLock } from "./lock.mjs";
+import { loadSupervisorState, runSupervisedCycles } from "./supervisor.mjs";
 import {
   EXIT_CODES,
   classifyExitCode,
@@ -96,11 +99,9 @@ export async function runCli(argv = process.argv.slice(2), options = {}) {
     shuttingDown = true;
     shutdownSignal = sig;
     sleeper.abort();
-    // Best-effort notice without blocking signal handler.
     console.error(`${new Date().toISOString()} [WARN] received ${sig}; stopping after active step and saving state`);
   };
 
-  // Register signal handlers before async startup work so early SIGINT/SIGTERM are never missed.
   signalTarget.on("SIGINT", onShutdownSignal);
   signalTarget.on("SIGTERM", onShutdownSignal);
 
@@ -119,7 +120,42 @@ export async function runCli(argv = process.argv.slice(2), options = {}) {
     signalTarget.on("SIGTERM", onShutdownSignal);
   }
 
+  const env = options.env ?? process.env;
+  let modelMode = config.modelMode;
+  let modelId = "echo";
+  if (useOmega) {
+    if (modelMode === "live") {
+      try {
+        const probe = resolveModelProvider({
+          mode: "live",
+          env,
+          modelType: config.modelType ?? undefined,
+          model: config.model ?? undefined,
+          providerId: config.providerId ?? undefined,
+          maxOutputTokens: config.maxOutputTokens,
+          customProvider: options.modelProvider,
+        });
+        modelId = probe.modelName;
+      } catch (err) {
+        signalTarget.off?.("SIGINT", onShutdownSignal);
+        signalTarget.off?.("SIGTERM", onShutdownSignal);
+        const msg = redactSensitiveContent(err?.message ?? "Invalid model configuration", env);
+        console.error(`Error: ${msg}`);
+        return { exitCode: EXIT_CODES.INVALID_ARGS, error: msg, interrupted: false };
+      }
+    } else if (modelMode === "auto") {
+      if (options.modelProvider || hasLiveModelEnv(env)) {
+        modelMode = "live";
+        modelId = options.modelProvider?.id ?? config.model ?? env.OMEGA_MODEL ?? "live";
+      } else {
+        modelMode = "echo";
+      }
+    }
+  }
+
   let logPath = null;
+  let journal = null;
+  let lock = null;
   let state = null;
   const failures = [];
   const errorObjects = [];
@@ -128,7 +164,7 @@ export async function runCli(argv = process.argv.slice(2), options = {}) {
 
   async function writeLog(level, msg) {
     if (level === "DEBUG" && !config.verbose) return;
-    const safeMsg = redactSensitiveContent(msg);
+    const safeMsg = redactSensitiveContent(msg, env);
     const prefix = level === "INFO" ? "" : `[${level}] `;
     const line = `${new Date().toISOString()} ${prefix}${safeMsg}`;
     if (level === "ERROR") console.error(line);
@@ -141,17 +177,22 @@ export async function runCli(argv = process.argv.slice(2), options = {}) {
   const debug = (msg) => writeLog("DEBUG", msg);
 
   const { repo, dryRun, fresh } = config;
+  const enableSonar = config.enableSonar !== null
+    ? config.enableSonar
+    : Boolean(env.SONAR_TOKEN && env.SONAR_ORG && env.SONAR_PROJECT_KEY);
 
-  async function oneOmegaPass(pass) {
+  async function oneOmegaPass(pass, cycleCtx = {}) {
     const checkpointDir = checkpointDirForPass("runs", pass);
     const prevFetch = repo && config.incremental ? getRepoFetchState(state, repo) : null;
     const effectiveSince = config.since ?? prevFetch?.lastSuccessfulFetchAt ?? undefined;
-    await debug(`omega config pass=${pass} timeoutMs=${config.timeoutMs} maxRetries=${config.maxRetries} perPage=${config.perPage} maxPages=${config.maxPages}`);
+    await debug(`omega config pass=${pass} modelMode=${modelMode} modelId=${modelId} maxOutputTokens=${config.maxOutputTokens} timeoutMs=${config.timeoutMs} maxRetries=${config.maxRetries} perPage=${config.perPage} maxPages=${config.maxPages}`);
 
     const result = await runOmegaPass({
       repo,
       dryRun,
       since: effectiveSince,
+      runId: cycleCtx.runId ?? lastRunId ?? undefined,
+      cycleId: cycleCtx.cycleId ?? null,
       timeoutMs: config.timeoutMs,
       maxRetries: config.maxRetries,
       perPage: config.perPage,
@@ -159,14 +200,27 @@ export async function runCli(argv = process.argv.slice(2), options = {}) {
       pass,
       checkpointDir,
       fresh,
+      modelMode,
+      modelProvider: options.modelProvider ?? null,
+      modelOptions: {
+        modelType: config.modelType ?? undefined,
+        model: config.model ?? undefined,
+        providerId: config.providerId ?? undefined,
+        maxOutputTokens: config.maxOutputTokens,
+      },
+      enableSonar,
+      previousSnapshot: cycleCtx.previousSnapshot ?? null,
+      journal: cycleCtx.journal ?? journal,
+      env,
       log,
     });
     lastRunId = result.runId ?? result.workflowRunId ?? lastRunId;
     const c = result.counts;
     await log(
-      `omega pass ${pass} ${result.status} (workflowRunId=${result.workflowRunId}, runId=${lastRunId}, resumed=${result.resumed}): ` +
+      `omega pass ${pass} ${result.status} (workflowRunId=${result.workflowRunId}, runId=${lastRunId}, modelMode=${result.modelMode}, resumed=${result.resumed}): ` +
       `mined ${c.mined} promises, kept ${c.kept}, broken ${c.broken}, in progress ${c.inProgress}, open ${c.open}`
     );
+    for (const w of result.agentWarnings ?? []) await warn(`agent validation: ${w}`);
     for (const p of result.checked) await log(`[${p.status}] [${p.kind}] ${p.text}`);
     await log(`fix proposals: ${result.fixes.length} (dryRun=${dryRun})`);
     for (const f of result.failures) {
@@ -189,7 +243,11 @@ export async function runCli(argv = process.argv.slice(2), options = {}) {
         await saveState(config.statePath, state);
       }
     }
-    return result.checked;
+    return {
+      checked: result.checked,
+      counts: result.detailedCounts ?? result.counts,
+      tokenUsage: result.tokenUsage ?? null,
+    };
   }
 
   async function onePlainPass(pass) {
@@ -225,7 +283,7 @@ export async function runCli(argv = process.argv.slice(2), options = {}) {
       for (const p of safe) {
         try { out.push(await proposeFix(p, { dryRun })); }
         catch (e) {
-          const msg = `Tirion fix failed for "${p.text}": ${redactSensitiveContent(e.message)}`;
+          const msg = `Tirion fix failed for "${p.text}": ${redactSensitiveContent(e.message, env)}`;
           failures.push(msg);
           errorObjects.push(e);
         }
@@ -242,70 +300,125 @@ export async function runCli(argv = process.argv.slice(2), options = {}) {
     });
     await writeFile(config.reportPath, report);
     await log(`morning report written to ${config.reportPath}`);
-    return checked;
+    return {
+      checked,
+      counts: { mined: checked.length },
+      tokenUsage: null,
+    };
   }
 
+  let resolvedJournalPath = null;
   try {
     await mkdir("runs", { recursive: true });
     await mkdir(dirname(config.resolvedReportPath), { recursive: true });
+    lock = await acquireRunLock(config.lockPath);
+
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     logPath = `runs/night-shift-${stamp}.log`;
     state = await loadState(config.statePath);
-    lastRunId = state.runId;
+    const supervisorStatePath = options.supervisorStatePath ?? join("runs", "supervisor-state.json");
+    const existingSupervisor = fresh ? null : await loadSupervisorState(supervisorStatePath);
 
-    const deadline = Date.now() + config.hours * 3600_000;
-    let pass = 1;
+    let initialNextCycleNumber = null;
+    let resumableRunId = null;
     if (useOmega && !fresh) {
       const discovered = discoverCheckpoints("runs", { repo, dryRun });
       for (const bad of discovered.invalid) {
         await warn(`ignoring invalid checkpoint ${bad.file}: ${bad.reason}`);
       }
       if (discovered.resumable.length > 0) {
-        pass = discovered.resumable[0].pass;
-        await log(`omega discovered unfinished checkpoint for pass ${pass} at ${discovered.resumable[0].file}`);
+        initialNextCycleNumber = discovered.resumable[0].pass;
+        const cpRec = discovered.resumable[0].record;
+        resumableRunId = cpRec?.input?.runId ?? cpRec?.workflowRunId ?? null;
+        await log(`omega discovered unfinished checkpoint for pass ${initialNextCycleNumber} at ${discovered.resumable[0].file}`);
       } else if (discovered.latestCompletedPass > 0) {
-        pass = discovered.nextPass;
+        initialNextCycleNumber = discovered.nextPass;
       }
+    } else if (!useOmega && !fresh && config.hours <= 0) {
+      // Preserve single-pass plain-mode step resume via runs/state.json (pass-1:*).
+      initialNextCycleNumber = 1;
     }
 
-    do {
-      if (shuttingDown) break;
-      await log(`night shift pass ${pass} starting (repo=${repo ?? "demo"}, engine=${useOmega ? "omega" : "plain-fallback"})`);
-      try {
-        if (useOmega) await oneOmegaPass(pass);
-        else await onePlainPass(pass);
-      } catch (e) {
-        const msg = redactSensitiveContent(e?.message ?? String(e));
-        failures.push(msg);
-        errorObjects.push(e);
-        await logError(`pass ${pass} failed: ${msg}`);
-      }
-      passesExecuted += 1;
-      pass += 1;
-      if (config.maxPasses !== null && passesExecuted >= config.maxPasses) break;
-      if (!shuttingDown && Date.now() < deadline) {
-        await log(`sleeping ${config.intervalMin} min, checkpoint saved`);
-        await saveState(config.statePath, state);
-        await sleep(config.intervalMin * 60_000);
-      }
-    } while (!shuttingDown && Date.now() < deadline);
+    // Mint a fresh unique runId for non-resumed sessions; preserve only when genuinely resuming.
+    const hasPlainResume = !useOmega && !fresh && Object.keys(state?.done ?? {}).length > 0;
+    const isResumingSession = Boolean(existingSupervisor) || Boolean(resumableRunId) || hasPlainResume;
+    const sessionRunId = isResumingSession
+      ? (resumableRunId ?? existingSupervisor?.runId ?? state.runId)
+      : `pw-${randomUUID().slice(0, 8)}`;
 
-    if (shuttingDown) {
+    lastRunId = sessionRunId;
+    resolvedJournalPath = config.journalPath ?? defaultJournalPath("runs", lastRunId);
+    journal = createRunJournal({ path: resolvedJournalPath, runId: lastRunId, env });
+
+    if (useOmega && modelMode === "echo") {
+      await warn("running Omega agents in explicit offline-echo mode (deterministic tools only, no LLM reasoning)");
+    }
+
+    const runResult = await runSupervisedCycles({
+      repo,
+      hours: config.hours,
+      intervalMin: config.intervalMin,
+      maxPasses: config.maxPasses,
+      maxCycleRetries: options.maxCycleRetries ?? 0,
+      statePath: supervisorStatePath,
+      journal,
+      runId: lastRunId,
+      modelMode,
+      modelId,
+      fresh,
+      initialNextCycleNumber,
+      minCooldownMs: 0,
+      sleepFn: async (ms) => {
+        await log(`sleeping ${Math.round(ms / 60_000)} min, checkpoint saved`);
+        await saveState(config.statePath, state);
+        await sleep(ms);
+      },
+      isShuttingDown: () => shuttingDown,
+      env,
+      onLog: log,
+      runCycle: async (cycleCtx) => {
+        await log(`night shift pass ${cycleCtx.cycleNumber} starting (repo=${repo ?? "demo"}, engine=${useOmega ? "omega" : "plain-fallback"})`);
+        try {
+          return useOmega
+            ? await oneOmegaPass(cycleCtx.cycleNumber, cycleCtx)
+            : await onePlainPass(cycleCtx.cycleNumber);
+        } catch (e) {
+          const msg = redactSensitiveContent(e?.message ?? String(e), env);
+          failures.push(msg);
+          errorObjects.push(e);
+          await logError(`pass ${cycleCtx.cycleNumber} failed: ${msg}`);
+          throw e;
+        }
+      },
+    });
+
+    passesExecuted = runResult.cyclesRun;
+    lastRunId = runResult.runId ?? lastRunId;
+    if (runResult.interrupted || shuttingDown) {
+      shuttingDown = true;
       await saveState(config.statePath, state);
-      await warn(`night shift interrupted by ${shutdownSignal}; state saved for resume`);
+      await warn(`night shift interrupted by ${shutdownSignal ?? "signal"}; state saved for resume`);
     } else {
       await log("night shift finished");
     }
+    await journal.flush();
+  } catch (err) {
+    const msg = redactSensitiveContent(err?.message ?? String(err), env);
+    failures.push(msg);
+    errorObjects.push(err);
+    await logError(msg);
   } finally {
     sleeper.abort();
     signalTarget.off?.("SIGINT", onShutdownSignal);
     signalTarget.off?.("SIGTERM", onShutdownSignal);
+    if (lock) await lock.release();
   }
 
   const exitCode = classifyExitCode(errorObjects, { interrupted: shuttingDown });
   return {
     exitCode,
     logPath,
+    journalPath: resolvedJournalPath,
     reportPath: config.reportPath,
     runId: lastRunId,
     passes: passesExecuted,

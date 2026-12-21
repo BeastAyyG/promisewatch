@@ -85,6 +85,7 @@ function bucketStatus(status) {
   if (status === "in-progress") return "in-progress";
   if (status === "overdue") return "overdue";
   if (status === "broken") return "broken";
+  if (status === "awaiting-review") return "awaiting-review";
   return "pending"; // maps "pending", legacy "open", or missing status cleanly
 }
 
@@ -201,6 +202,54 @@ export function buildRecommendedActions(counts, fixesCount, failuresCount) {
   return actions;
 }
 
+function renderAgentSummary(agentSummary) {
+  if (!agentSummary || typeof agentSummary !== "object" || !agentSummary.summary) return [];
+  const lines = [
+    `## Agent Summary (Model-Assisted)`,
+    `${escapeMarkdown(agentSummary.summary, 400)}`,
+  ];
+  if (agentSummary.changesSinceLastCycle) {
+    lines.push(``, `Changes since last cycle: ${escapeMarkdown(agentSummary.changesSinceLastCycle, 300)}`);
+  }
+  const addBullets = (heading, items) => {
+    if (!Array.isArray(items) || items.length === 0) return;
+    lines.push(``, `### ${heading}`);
+    for (const item of items) lines.push(`- ${escapeMarkdown(item, 220)}`);
+  };
+  addBullets("Newly Discovered", agentSummary.newlyDiscovered);
+  addBullets("Completed", agentSummary.completed);
+  addBullets("Concerning", agentSummary.concerning);
+  addBullets("Uncertainties", agentSummary.uncertainties);
+  lines.push(``);
+  return lines;
+}
+
+function renderDeltaSection(delta) {
+  if (!delta || typeof delta !== "object" || !delta.hasPrevious) return [];
+  const lines = [
+    `## Changes Since Last Cycle`,
+    `- Newly discovered: ${delta.newlyDiscovered?.length ?? 0}`,
+    `- Newly completed: ${delta.completed?.length ?? 0}`,
+    `- Newly overdue/broken: ${delta.regressed?.length ?? 0}`,
+    `- Unchanged: ${delta.unchangedCount ?? 0}`,
+    ``,
+  ];
+  return lines;
+}
+
+function renderSonarSection(sonarStatus) {
+  if (!sonarStatus || typeof sonarStatus !== "object") return [];
+  const qg = sonarStatus.qualityGateStatus ?? "unavailable";
+  const issues = sonarStatus.issuesTotal ?? "unavailable";
+  return [
+    `## SonarQube Cloud Status`,
+    `- Outcome: ${escapeMarkdown(sonarStatus.outcome ?? "unknown", 40)}`,
+    `- Quality Gate: ${escapeMarkdown(qg, 40)}`,
+    `- Open issues: ${escapeMarkdown(String(issues), 40)}`,
+    ``,
+  ];
+}
+
 export function morningReport(promises, meta = {}) {
   const finished = normalizeTimestamp(meta.now) ?? new Date().toISOString();
   const runId = escapeMarkdown(meta.runId ?? "demo", 80);
@@ -210,7 +259,7 @@ export function morningReport(promises, meta = {}) {
 
   const uniquePromises = dedupePromisesForReport(promises);
   const promisesById = new Map();
-  const groups = { kept: [], "in-progress": [], overdue: [], broken: [], pending: [] };
+  const groups = { kept: [], "in-progress": [], overdue: [], broken: [], pending: [], "awaiting-review": [] };
   for (const p of uniquePromises) {
     if (p.id) promisesById.set(p.id, p);
     groups[bucketStatus(p.status)].push(p);
@@ -223,14 +272,19 @@ export function morningReport(promises, meta = {}) {
     overdue: groups.overdue.length,
     broken: groups.broken.length,
     pending: groups.pending.length,
+    awaitingReview: groups["awaiting-review"].length,
   };
 
   const health = classifyHealth(counts);
   const actions = buildRecommendedActions(counts, fixes.length, failures.length);
+  const modeLine = meta.modelMode
+    ? [`Agents: ${meta.modelMode === "live" ? `live (${escapeMarkdown(meta.modelId ?? "configured", 60)})` : "offline-echo (no LLM reasoning)"}`]
+    : [];
 
   return [
     `# PromiseWatch morning report`,
     `Run: ${runId}  Repo: ${repoLabel}  Finished: ${finished}`,
+    ...modeLine,
     ``,
     `## Executive Summary`,
     `| Metric | Value |`,
@@ -243,16 +297,23 @@ export function morningReport(promises, meta = {}) {
     `| PENDING | ${counts.pending} |`,
     `| OVERDUE | ${counts.overdue} |`,
     `| BROKEN | ${counts.broken} |`,
+    ...(counts.awaitingReview > 0 ? [`| AWAITING REVIEW (verdict) | ${counts.awaitingReview} |`] : []),
     `| AWAITING REVIEW (proposed fixes) | ${fixes.length} |`,
     ``,
     `## Overall Promise Health`,
     `Status: **${health.status}** — ${health.rule}`,
     ``,
+    ...renderAgentSummary(meta.agentSummary),
+    ...renderDeltaSection(meta.delta),
+    ...renderSonarSection(meta.sonarStatus),
     renderSection("Kept", groups.kept, { label: "KEPT", nowIso: finished }),
     renderSection("Overdue", groups.overdue, { label: "OVERDUE", nowIso: finished, showOverdue: true }),
     renderSection("Broken, needs you", groups.broken, { label: "BROKEN", nowIso: finished }),
     renderSection("In progress", groups["in-progress"], { label: "IN PROGRESS", nowIso: finished }),
     renderSection("Pending", groups.pending, { label: "PENDING", nowIso: finished }),
+    ...(groups["awaiting-review"].length > 0
+      ? [renderSection("Awaiting review", groups["awaiting-review"], { label: "AWAITING REVIEW", nowIso: finished })]
+      : []),
     renderProposedFixes(fixes, promisesById, meta.repo ?? "local demo"),
     `## Recommended Actions`,
     ...actions.map((a) => `- ${a}`),

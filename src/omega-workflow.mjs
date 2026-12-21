@@ -18,10 +18,21 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { extractPromises, dedupe } from "./promises.mjs";
 import { verify, isSafeToAutoFix } from "./verifier.mjs";
-import { proposeFix } from "./fixer.mjs";
+import { proposeFix, sanitizeUntrustedText } from "./fixer.mjs";
 import { morningReport } from "./report.mjs";
 import { fetchRepo, redactSecret } from "./github.mjs";
 import { getSonarStatus } from "./sonar.mjs";
+import { resolveModelProvider, redactModelError } from "./model-provider.mjs";
+import {
+  MINER_INSTRUCTIONS,
+  VERIFIER_INSTRUCTIONS,
+  REPORTER_INSTRUCTIONS,
+  computeCycleDelta,
+  validateMinerOutput,
+  validateVerifierOutput,
+  validateReporterOutput,
+} from "./agents.mjs";
+import { createAgentExecutionId, formatCycleId } from "./journal.mjs";
 
 export const CHECKPOINT_VERSION = 1;
 const WORKFLOW_ID = "promisewatch-night";
@@ -116,6 +127,72 @@ function countsOf(checked) {
   };
 }
 
+function detailedCountsOf(checked) {
+  const by = (s) => checked.filter((p) => p.status === s).length;
+  return {
+    total: checked.length,
+    kept: by("kept"),
+    inProgress: by("in-progress"),
+    pending: by("pending"),
+    overdue: by("overdue"),
+    broken: by("broken"),
+    awaitingReview: by("awaiting-review"),
+  };
+}
+
+function compactSourcesForAgent(sources) {
+  return (Array.isArray(sources) ? sources : []).slice(0, 30).map((s) => ({
+    id: s?.id ?? null,
+    type: s?.type ?? "unknown",
+    title: sanitizeUntrustedText(s?.title ?? "", 180),
+    body: sanitizeUntrustedText(s?.body ?? "", 400),
+    url: s?.url ?? null,
+    author: s?.author ?? null,
+    updatedAt: s?.updatedAt ?? null,
+  }));
+}
+
+function extractAgentText(output, nodeId) {
+  const step = output?.steps?.find((s) => s.nodeId === nodeId);
+  if (!step) return "";
+  const out = step.output;
+  if (typeof out === "string") return out;
+  if (out && typeof out === "object") {
+    if (typeof out.content === "string") return out.content;
+    if (typeof out.text === "string") return out.text;
+    if (typeof out.answer === "string") return out.answer;
+  }
+  return "";
+}
+
+function mergeMinerResult(baseline, validation) {
+  if (!validation?.ok) return baseline;
+  const rejected = new Set(validation.rejectedCandidateIds ?? []);
+  const kept = baseline.filter((p) => !rejected.has(p.id));
+  return dedupePromisesById(dedupe([...kept, ...(validation.promises ?? [])]));
+}
+
+function applyVerifierResult(baselineChecked, validation) {
+  if (!validation?.ok) return baselineChecked;
+  const byId = new Map((validation.verdicts ?? []).map((v) => [v.promiseId, v]));
+  return baselineChecked.map((p) => {
+    const v = byId.get(p.id);
+    if (!v) return { ...p, certainty: p.certainty ?? "fact" };
+    return {
+      ...p,
+      deterministicStatus: v.deterministicStatus,
+      status: v.status,
+      certainty: v.certainty,
+      confidence: v.confidence,
+      reason: v.explanation || p.reason,
+      evidenceRefs: v.evidenceRefs,
+      ...(v.matchedEvidence?.length > 0 && (!Array.isArray(p.evidence) || p.evidence.length === 0)
+        ? { evidence: v.matchedEvidence }
+        : {}),
+    };
+  });
+}
+
 // Plain tool implementations. Each is idempotent and deduplicates outputs so
 // rerunning or resuming after an interruption never duplicates promises,
 // evidence, or fix proposals.
@@ -140,7 +217,12 @@ export const tools = {
       repo,
       dryRun: input.dryRun !== false,
       since: since ?? null,
+      enableSonar: Boolean(input.enableSonar),
+      previousSnapshot: input.previousSnapshot ?? null,
+      modelMode: input.modelMode ?? "echo",
+      modelId: input.modelId ?? "echo",
       fetchedMeta: data.meta ?? null,
+      sources: input.modelMode === "live" ? compactSourcesForAgent(data.sources) : [],
       promises,
       evidence,
     };
@@ -150,10 +232,18 @@ export const tools = {
     const promises = dedupePromisesById(input.promises ?? []);
     const evidence = dedupeEvidence(input.evidence ?? []);
     const checked = promises.map((p) => verify(p, evidence));
+    let sonarStatus = input.sonarStatus ?? null;
+    if (!sonarStatus && input.enableSonar) {
+      sonarStatus = await getSonarStatus({ timeoutMs: input.timeoutMs ?? undefined });
+    }
     return {
       runId: input.runId ?? null,
       repo: input.repo ?? null,
       dryRun: input.dryRun !== false,
+      previousSnapshot: input.previousSnapshot ?? null,
+      modelMode: input.modelMode ?? "echo",
+      modelId: input.modelId ?? "echo",
+      sonarStatus,
       fetchedMeta: input.fetchedMeta ?? null,
       checked,
       counts: countsOf(checked),
@@ -183,6 +273,10 @@ export const tools = {
       runId: input.runId ?? null,
       repo: input.repo ?? null,
       dryRun,
+      previousSnapshot: input.previousSnapshot ?? null,
+      modelMode: input.modelMode ?? "echo",
+      modelId: input.modelId ?? "echo",
+      sonarStatus: input.sonarStatus ?? null,
       fetchedMeta: input.fetchedMeta ?? null,
       checked,
       counts: countsOf(checked),
@@ -195,11 +289,17 @@ export const tools = {
     const checked = dedupePromisesById(input.checked ?? []);
     const fixes = dedupeFixes(input.fixes ?? []);
     const runId = input.runId ?? input.workflowRunId ?? "demo";
+    const delta = input.previousSnapshot ? computeCycleDelta(input.previousSnapshot, checked) : null;
     const report = morningReport(checked, {
       runId,
       repo: input.repo ?? "demo",
       fixes,
       failures: input.failures ?? [],
+      delta,
+      sonarStatus: input.sonarStatus ?? null,
+      modelMode: input.modelMode ?? undefined,
+      modelId: input.modelId ?? undefined,
+      agentSummary: input.agentSummary ?? null,
     });
     return {
       runId,
@@ -207,6 +307,9 @@ export const tools = {
       fetchedMeta: input.fetchedMeta ?? null,
       checked,
       counts: countsOf(checked),
+      detailedCounts: detailedCountsOf(checked),
+      delta,
+      sonarStatus: input.sonarStatus ?? null,
       fixes,
       failures: input.failures ?? [],
       report,
@@ -222,20 +325,25 @@ export const tools = {
   },
 };
 
-export function describeWorkflow() {
+export function describeWorkflow({ modelMode = "echo", modelId = "echo" } = {}) {
+  const modeLabel = modelMode === "live"
+    ? `live model (${modelId})`
+    : "echo model, offline/non-autonomous";
   return {
     id: WORKFLOW_ID,
     version: CHECKPOINT_VERSION,
+    modelMode,
+    modelId,
     steps: [
       "input",
       "mine (tool mine_promises)",
-      "miner_agent (Omega agent, echo model, no tools)",
+      `miner_agent (Omega agent, ${modeLabel})`,
       "verify (tool verify_promises)",
-      "verifier_agent (Omega agent, echo model, no tools)",
+      `verifier_agent (Omega agent, ${modeLabel})`,
       "safe_fixes (tool safe_fixes, Tirion proposals)",
-      "fixer_agent (Omega agent, echo model, no tools)",
+      `fixer_agent (Omega agent, review-only, ${modeLabel})`,
       "morning_report (tool morning_report)",
-      "reporter_agent (Omega agent, echo model, no tools)",
+      `reporter_agent (Omega agent, ${modeLabel})`,
       "output",
     ],
     extraTools: ["sonar_status (SonarQube Cloud Quality Gate, open issues, hotspots)"],
@@ -490,7 +598,7 @@ export function checkpointSaver(dir, input, meta = {}) {
   };
 }
 
-function buildWorkflow() {
+function buildWorkflow({ modelMode = "echo", providerId = "echo" } = {}) {
   const { defineWorkflow, tool, toolStep, agentStep, agent, inputStep, outputStep } = omega;
   const schema = { type: "object", additionalProperties: true };
   const omegaTools = [
@@ -517,24 +625,46 @@ function buildWorkflow() {
     }),
     tool({
       name: "morning_report",
-      description: "Write the honest morning report: kept, broken, in progress, open, and failures.",
+      description: "Write the honest morning report: kept, broken, in progress, overdue, pending, and failures.",
       inputSchema: schema,
       annotations: { readOnly: true, idempotent: true },
       execute: tools.morning_report,
     }),
   ];
   const byName = Object.fromEntries(omegaTools.map((t) => [t.name, t]));
-  const reviewer = (id, name, instructions) =>
-    agent({ id, name, instructions, model: "echo", tools: [] });
-  const minerAgent = reviewer("miner", "Miner", "Review the mined promise statements and note anything odd.");
-  const verifierAgent = reviewer("verifier", "Verifier", "Review the kept and broken verdicts and note anything uncertain.");
-  const fixerAgent = reviewer("fixer", "Fixer", "Review the proposed safe fixes. Nothing merges on its own.");
-  const reporterAgent = reviewer("reporter", "Morning Report", "Review the morning report before it is handed over.");
+  const isLive = modelMode === "live";
+  const activeModel = isLive ? providerId : "echo";
+
+  const makeAgent = (id, name, instructions, modelOverride = activeModel) =>
+    agent({ id, name, instructions, model: modelOverride, tools: [] });
+
+  const minerAgent = makeAgent(
+    "miner",
+    "Miner",
+    isLive ? MINER_INSTRUCTIONS : "Offline echo placeholder: echoes mined promise statements without LLM reasoning."
+  );
+  const verifierAgent = makeAgent(
+    "verifier",
+    "Verifier",
+    isLive ? VERIFIER_INSTRUCTIONS : "Offline echo placeholder: echoes verification verdicts without LLM reasoning."
+  );
+  // Fixer stays deterministic/review-only; never spends an LLM call on unused output.
+  const fixerAgent = makeAgent(
+    "fixer",
+    "Fixer",
+    "Review-only fixer step. Never execute shell commands, commit, push, or merge changes automatically.",
+    "echo"
+  );
+  const reporterAgent = makeAgent(
+    "reporter",
+    "Morning Report",
+    isLive ? REPORTER_INSTRUCTIONS : "Offline echo placeholder: echoes morning report without LLM reasoning."
+  );
 
   return defineWorkflow({
     id: WORKFLOW_ID,
     name: "PromiseWatch night shift",
-    description: "Mine, verify and take care of promise statements overnight, with checkpoint resume.",
+    description: "Mine, verify and report promise statements overnight, with checkpoint resume.",
     steps: [
       inputStep("input"),
       toolStep("mine", byName.mine_promises),
@@ -550,10 +680,13 @@ function buildWorkflow() {
   });
 }
 
-let cachedBuiltWorkflow = null;
-function getBuiltWorkflow() {
-  if (!cachedBuiltWorkflow) cachedBuiltWorkflow = buildWorkflow();
-  return cachedBuiltWorkflow;
+const cachedWorkflows = new Map();
+function getBuiltWorkflow({ modelMode = "echo", providerId = "echo" } = {}) {
+  const key = `${modelMode}:${providerId}`;
+  if (!cachedWorkflows.has(key)) {
+    cachedWorkflows.set(key, buildWorkflow({ modelMode, providerId }));
+  }
+  return cachedWorkflows.get(key);
 }
 
 export function createSonarStatusTool() {
@@ -590,16 +723,34 @@ export async function runOmegaPass({
   pass = 1,
   checkpointDir = "runs",
   fresh = false,
+  modelMode = "echo",
+  modelProvider = null,
+  modelOptions = {},
+  enableSonar = false,
+  previousSnapshot = null,
+  journal = null,
+  cycleId = null,
+  env = process.env,
   log = () => {},
 } = {}) {
   if (!omega) {
     throw new Error(`Omega package @future-agi/omega-core is not available: ${omegaImportError?.message ?? "import failed"}`);
   }
-  const { AgentWorkflowRunner, OmegaRuntime, ToolRegistry, ProviderRegistry, echoModel } = omega;
-  const built = getBuiltWorkflow();
+  const resolvedModel = resolveModelProvider({
+    mode: modelProvider ? "live" : modelMode,
+    customProvider: modelProvider ?? undefined,
+    env,
+    ...modelOptions,
+  });
+
+  const { AgentWorkflowRunner, OmegaRuntime, ToolRegistry, ProviderRegistry } = omega;
+  const built = getBuiltWorkflow({ modelMode: resolvedModel.mode, providerId: resolvedModel.providerId });
   const baseInput = {
     repo,
     dryRun,
+    modelMode: resolvedModel.mode,
+    modelId: resolvedModel.modelName,
+    ...(enableSonar ? { enableSonar: true } : {}),
     ...(since ? { since } : {}),
     ...(timeoutMs !== undefined ? { timeoutMs } : {}),
     ...(maxRetries !== undefined ? { maxRetries } : {}),
@@ -614,6 +765,14 @@ export async function runOmegaPass({
     const inspected = inspectCheckpoint(checkpointDir);
     if (inspected.recoveredFromBackup) {
       await log(`omega checkpoint ${checkpointPath} was invalid (${inspected.primaryError}); recovered from backup ${checkpointPath}.bak`);
+      if (journal) {
+        await journal.record("checkpoint.recovered", {
+          cycleId: cycleId ?? null,
+          cycleNumber: pass,
+          status: "succeeded",
+          meta: { checkpointPath, primaryError: inspected.primaryError },
+        });
+      }
     } else if (!inspected.ok && inspected.reason !== "missing") {
       await log(`omega checkpoint ${checkpointPath} is unusable (${inspected.reason}); starting a fresh run`);
     }
@@ -634,18 +793,97 @@ export async function runOmegaPass({
   const effectiveRunId = resumeFrom
     ? (resumeFrom.input?.runId ?? resumeFrom.workflowRunId ?? runId ?? `pw-${randomUUID().slice(0, 8)}`)
     : (runId ?? `pw-${randomUUID().slice(0, 8)}`);
-  const input = { ...baseInput, runId: effectiveRunId };
+  const effectiveCycleId = cycleId ?? formatCycleId(effectiveRunId, pass);
+  const input = { ...baseInput, runId: effectiveRunId, ...(previousSnapshot ? { previousSnapshot } : {}) };
 
+  const activeAgentExecIds = new Map();
+  const agentStartTimes = new Map();
   const save = checkpointSaver(checkpointDir, input, { pass, stepStates: initialStepStates });
   const onEvent = async (event) => {
     save(event);
-    if (event.kind === "workflow.step.started") await log(`omega step started: ${event.nodeId}`);
-    if (event.kind === "workflow.step.finished") await log(`omega step finished: ${event.nodeId}`);
+    const isAgentNode = typeof event.nodeId === "string" && event.nodeId.endsWith("_agent");
+    if (event.kind === "workflow.step.started") {
+      await log(`omega step started: ${event.nodeId}`);
+      if (isAgentNode) {
+        if (event.nodeId === "fixer_agent" && resolvedModel.isLive) {
+          if (journal) {
+            await journal.record("agent.skipped", {
+              cycleId: effectiveCycleId,
+              cycleNumber: pass,
+              nodeId: event.nodeId,
+              modelId: "echo",
+              modelMode: "echo",
+              status: "skipped",
+              meta: { reason: "review_only_no_llm_call" },
+            });
+          }
+        } else {
+          const execId = createAgentExecutionId(event.nodeId);
+          activeAgentExecIds.set(event.nodeId, execId);
+          agentStartTimes.set(event.nodeId, Date.now());
+          if (journal) {
+            await journal.record("agent.started", {
+              cycleId: effectiveCycleId,
+              cycleNumber: pass,
+              agentExecutionId: execId,
+              nodeId: event.nodeId,
+              modelId: resolvedModel.modelName,
+              modelMode: resolvedModel.mode,
+              status: "started",
+            });
+          }
+        }
+      }
+    }
+    if (event.kind === "workflow.step.finished") {
+      await log(`omega step finished: ${event.nodeId}`);
+      if (isAgentNode && journal && !(event.nodeId === "fixer_agent" && resolvedModel.isLive)) {
+        const startedAt = agentStartTimes.get(event.nodeId);
+        await journal.record("agent.finished", {
+          cycleId: effectiveCycleId,
+          cycleNumber: pass,
+          agentExecutionId: activeAgentExecIds.get(event.nodeId) ?? createAgentExecutionId(event.nodeId),
+          nodeId: event.nodeId,
+          modelId: resolvedModel.modelName,
+          modelMode: resolvedModel.mode,
+          status: "succeeded",
+          durationMs: startedAt ? Date.now() - startedAt : undefined,
+        });
+      }
+    }
     if (event.kind === "workflow.step.failed") {
-      await log(`omega step failed: ${event.nodeId}: ${sanitizeErrorMessage(event.error)}`);
+      const safeErr = redactModelError(event.error, env);
+      await log(`omega step failed: ${event.nodeId}: ${safeErr}`);
+      if (isAgentNode && journal) {
+        const startedAt = agentStartTimes.get(event.nodeId);
+        await journal.record("agent.failed", {
+          cycleId: effectiveCycleId,
+          cycleNumber: pass,
+          agentExecutionId: activeAgentExecIds.get(event.nodeId) ?? createAgentExecutionId(event.nodeId),
+          nodeId: event.nodeId,
+          modelId: resolvedModel.modelName,
+          modelMode: resolvedModel.mode,
+          status: "failed",
+          durationMs: startedAt ? Date.now() - startedAt : undefined,
+          error: { code: event.error?.code ?? "STEP_FAILED", message: safeErr },
+        });
+      }
     }
     if (event.kind === "workflow.checkpointed" && event.checkpoint) {
       await log(`omega checkpoint saved: superstep ${event.checkpoint.superstep}, phase ${event.checkpoint.phase}, next [${event.checkpoint.nextNodeIds.join(", ")}] -> ${checkpointPath}`);
+      if (journal) {
+        await journal.record("checkpoint.saved", {
+          cycleId: effectiveCycleId,
+          cycleNumber: pass,
+          status: "succeeded",
+          meta: {
+            superstep: event.checkpoint.superstep,
+            phase: event.checkpoint.phase,
+            nextNodeIds: event.checkpoint.nextNodeIds,
+            checkpointPath,
+          },
+        });
+      }
     }
   };
 
@@ -653,7 +891,10 @@ export async function runOmegaPass({
   for (const t of built.tools) toolRegistry.register(t);
   toolRegistry.register(createSonarStatusTool());
   const providerRegistry = new ProviderRegistry();
-  providerRegistry.register(echoModel()); // keyless, free, never calls tools
+  providerRegistry.register(resolvedModel.provider);
+  if (resolvedModel.isLive) {
+    providerRegistry.register(omega.echoModel("echo"));
+  }
   const runtime = new OmegaRuntime({ providers: providerRegistry, tools: toolRegistry });
   const runner = new AgentWorkflowRunner({
     runtime,
@@ -686,26 +927,97 @@ export async function runOmegaPass({
   const verifyStep = stepContent(output, "verify");
   const fixesStep = stepContent(output, "safe_fixes");
   const mineStep = stepContent(output, "mine");
-  const checked = dedupePromisesById(reportStep.checked ?? verifyStep.checked ?? []);
-  const fixes = dedupeFixes(reportStep.fixes ?? fixesStep.fixes ?? []);
   const fetchedMeta = reportStep.fetchedMeta ?? fixesStep.fetchedMeta ?? verifyStep.fetchedMeta ?? mineStep.fetchedMeta ?? null;
   const reportedRunId = reportStep.runId ?? effectiveRunId;
+  const sonarStatus = reportStep.sonarStatus ?? verifyStep.sonarStatus ?? null;
+  const agentWarnings = [];
+  let checked = dedupePromisesById(reportStep.checked ?? verifyStep.checked ?? []);
+  const fixes = dedupeFixes(reportStep.fixes ?? fixesStep.fixes ?? []);
+  const failures = [...(reportStep.failures ?? [])];
+  let agentSummary = null;
+  let report = reportStep.report ?? null;
+  let delta = reportStep.delta ?? (previousSnapshot ? computeCycleDelta(previousSnapshot, checked) : null);
+
+  // In live mode, validate real model-backed agent outputs against schemas & repo evidence.
+  if (resolvedModel.isLive) {
+    const minerValidation = validateMinerOutput(extractAgentText(output, "miner_agent"), {
+      sources: mineStep.sources ?? [],
+      baselinePromises: mineStep.promises ?? [],
+      env,
+    });
+    if (minerValidation.ok) {
+      agentWarnings.push(...minerValidation.warnings);
+      const mergedPromises = mergeMinerResult(mineStep.promises ?? [], minerValidation);
+      const existingIds = new Set(checked.map((p) => p.id));
+      const newFromModel = mergedPromises
+        .filter((p) => !existingIds.has(p.id))
+        .map((p) => verify(p, mineStep.evidence ?? []));
+      if (newFromModel.length > 0) checked = dedupePromisesById([...checked, ...newFromModel]);
+    } else {
+      agentWarnings.push(`miner_agent: ${minerValidation.error}`);
+    }
+
+    const verifierValidation = validateVerifierOutput(extractAgentText(output, "verifier_agent"), {
+      promises: checked,
+      evidence: mineStep.evidence ?? [],
+      env,
+    });
+    if (verifierValidation.ok) {
+      agentWarnings.push(...verifierValidation.warnings);
+      checked = applyVerifierResult(checked, verifierValidation);
+    } else {
+      agentWarnings.push(`verifier_agent: ${verifierValidation.error}`);
+    }
+
+    const reporterValidation = validateReporterOutput(extractAgentText(output, "reporter_agent"), { env });
+    if (reporterValidation.ok) {
+      agentSummary = reporterValidation;
+    } else {
+      agentWarnings.push(`reporter_agent: ${reporterValidation.error}`);
+    }
+
+    delta = previousSnapshot ? computeCycleDelta(previousSnapshot, checked) : null;
+    report = morningReport(checked, {
+      runId: reportedRunId,
+      repo: repo ?? "demo",
+      fixes,
+      failures,
+      delta,
+      sonarStatus,
+      modelMode: resolvedModel.mode,
+      modelId: resolvedModel.modelName,
+      agentSummary,
+    });
+  }
+
+  const tokenUsage = typeof resolvedModel.provider.getStats === "function"
+    ? resolvedModel.provider.getStats().usage
+    : null;
 
   return {
     status: output.status,
     workflowId: output.workflowId,
     workflowRunId: output.id,
     runId: reportedRunId,
+    cycleId: effectiveCycleId,
     pass,
     resumed,
+    modelMode: resolvedModel.mode,
+    modelId: resolvedModel.modelName,
+    tokenUsage,
+    agentWarnings,
+    agentSummary,
+    delta,
+    sonarStatus,
     checkpointPath,
     checkpoints: output.checkpoints,
     steps: output.steps.map((s) => ({ nodeId: s.nodeId, kind: s.kind, status: s.status })),
     checked,
     fixes,
     fetchedMeta,
-    failures: reportStep.failures ?? [],
+    failures,
     counts: countsOf(checked),
-    report: reportStep.report ?? null,
+    detailedCounts: detailedCountsOf(checked),
+    report,
   };
 }

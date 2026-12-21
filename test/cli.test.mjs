@@ -176,7 +176,10 @@ test("11-16. graceful shutdown (SIGINT/SIGTERM), exit codes, and secret-free err
         },
       })
     );
-    assert.deepEqual(sleptIntervals, [30 * 60_000]);
+    // Supervisor drift-compensates the 15-min interval by subtracting cycle 1's runtime.
+    assert.equal(sleptIntervals.length, 1);
+    assert.ok(sleptIntervals[0] > 15 * 60_000 - 5_000 && sleptIntervals[0] <= 15 * 60_000);
+    assert.ok(res.journalPath && res.journalPath.endsWith(".jsonl"));
     assert.equal(res.exitCode, EXIT_CODES.INTERRUPTED);
     assert.equal(res.interrupted, true);
     assert.equal(res.passes, 1);

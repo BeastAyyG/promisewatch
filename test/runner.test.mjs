@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { copyFile, mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -201,6 +201,33 @@ test("runCli discovers and resumes unfinished later Omega pass and updates incre
     assert.equal(seenOnResume.length, 0); // pass 3 skipped already-completed mine step!
   } finally {
     globalThis.fetch = originalFetch;
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("fresh Omega session mints a new unique runId instead of reusing stale runs/state.json runId", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "pw-runid-fresh-"));
+  try {
+    await mkdir(join(dir, "examples"), { recursive: true });
+    await copyFile(DEMO_FIXTURE, join(dir, "examples", "demo-repo.json"));
+    await mkdir(join(dir, "runs"), { recursive: true });
+    const staleRunId = "2026-12-01T00:00:00.000Z";
+    await writeFile(join(dir, "runs", "state.json"), JSON.stringify({ runId: staleRunId, done: {}, promises: [], log: [] }));
+
+    let res;
+    await withTempCwd(dir, async () => {
+      res = await runCli(["--demo", "--omega", "--fresh"]);
+    });
+    assert.equal(res.exitCode, 0);
+    assert.notEqual(res.runId, staleRunId);
+    assert.ok(res.runId.startsWith("pw-"));
+
+    const supState = JSON.parse(await readFile(join(dir, "runs", "supervisor-state.json"), "utf8"));
+    assert.equal(supState.runId, res.runId);
+    assert.ok(res.journalPath.includes(res.runId));
+    const journalLines = (await readFile(join(dir, res.journalPath), "utf8")).trim().split("\n").map((l) => JSON.parse(l));
+    assert.equal(journalLines[0].runId, res.runId);
+  } finally {
     await rm(dir, { recursive: true, force: true });
   }
 });
