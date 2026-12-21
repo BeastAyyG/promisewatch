@@ -501,3 +501,32 @@ test("summarizeIssues sorts keys reliably with localeCompare across cases, dupli
   assert.deepEqual(Object.keys(nonString.byType), ["9", "BUG", "UNKNOWN"]);
   assert.deepEqual(Object.keys(nonString.byStatus), ["OPEN", "UNKNOWN"]);
 });
+
+test("readSonarConfig strips trailing slashes linearly on normal and adversarial SONAR_HOST_URL values", async () => {
+  const { readSonarConfig } = await import("../src/sonar.mjs");
+  const baseEnv = { SONAR_TOKEN: "tok-test", SONAR_ORG: "my-org", SONAR_PROJECT_KEY: "my-proj" };
+
+  assert.equal(
+    readSonarConfig({ ...baseEnv, SONAR_HOST_URL: "https://sonarcloud.io///" }).config.hostUrl,
+    "https://sonarcloud.io"
+  );
+  assert.equal(
+    readSonarConfig({ ...baseEnv, SONAR_HOST_URL: "" }).config.hostUrl,
+    "https://sonarcloud.io"
+  );
+
+  const advNonTrailing = `https://sonar.example.com/${"/".repeat(50_000)}api`;
+  assert.equal(
+    readSonarConfig({ ...baseEnv, SONAR_HOST_URL: advNonTrailing }).config.hostUrl,
+    advNonTrailing
+  );
+
+  const advTrailing = `https://sonar.example.com/sub${"/".repeat(50_000)}`;
+  assert.equal(
+    readSonarConfig({ ...baseEnv, SONAR_HOST_URL: advTrailing }).config.hostUrl,
+    "https://sonar.example.com/sub"
+  );
+
+  assert.equal(readSonarConfig({ ...baseEnv, SONAR_HOST_URL: "ftp://bad.host" }).ok, false);
+  assert.equal(readSonarConfig({ ...baseEnv, SONAR_HOST_URL: "not-a-url" }).error.code, "INVALID_CONFIG");
+});

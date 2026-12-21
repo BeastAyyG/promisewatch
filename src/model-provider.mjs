@@ -60,6 +60,14 @@ export class ModelOutputError extends Error {
   }
 }
 
+function stripTrailingSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") {
+    end -= 1;
+  }
+  return end === value.length ? value : value.slice(0, end);
+}
+
 function validateUrl(raw, label) {
   let parsed;
   try {
@@ -70,7 +78,7 @@ function validateUrl(raw, label) {
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
     throw new ModelConfigError(`Invalid ${label}: only http:// and https:// URLs are allowed.`);
   }
-  return parsed.toString().replace(/\/+$/, "");
+  return stripTrailingSlashes(parsed.toString());
 }
 
 function parseIntInRange(raw, fallback, min, max, label) {

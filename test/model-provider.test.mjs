@@ -171,3 +171,38 @@ test("resolveModelProvider constructs real Omega providers for gateway, anthropi
   });
   assert.equal(ol.providerType, "ollama");
 });
+
+test("extractModelConfig strips trailing slashes linearly on normal and adversarial URLs", () => {
+  const baseEnv = { OMEGA_MODEL_TYPE: "gateway", OMEGA_MODEL: "test-model", OMEGA_MODEL_API_KEY: "test_key_1234" };
+
+  assert.equal(
+    extractModelConfig({ ...baseEnv, OMEGA_MODEL_BASE_URL: "https://api.example.com/v1" }).baseUrl,
+    "https://api.example.com/v1"
+  );
+  assert.equal(
+    extractModelConfig({ ...baseEnv, OMEGA_MODEL_BASE_URL: "https://api.example.com/v1///" }).baseUrl,
+    "https://api.example.com/v1"
+  );
+  assert.equal(
+    extractModelConfig({ ...baseEnv, OMEGA_MODEL_BASE_URL: "https://api.example.com" }).baseUrl,
+    "https://api.example.com"
+  );
+
+  // Adversarial URL with 50k repeated slashes ending in non-slash (would backtrack quadratically with /\/+$/).
+  const advNonTrailing = `https://api.example.com/${"/".repeat(50_000)}end`;
+  assert.equal(
+    extractModelConfig({ ...baseEnv, OMEGA_MODEL_BASE_URL: advNonTrailing }).baseUrl,
+    advNonTrailing
+  );
+
+  // Adversarial URL with 50k trailing slashes.
+  const advTrailing = `https://api.example.com/v1${"/".repeat(50_000)}`;
+  assert.equal(
+    extractModelConfig({ ...baseEnv, OMEGA_MODEL_BASE_URL: advTrailing }).baseUrl,
+    "https://api.example.com/v1"
+  );
+
+  // Empty / malformed URLs stay rejected.
+  assert.throws(() => extractModelConfig({ ...baseEnv, OMEGA_MODEL_BASE_URL: "" }), ModelConfigError);
+  assert.throws(() => extractModelConfig({ ...baseEnv, OMEGA_MODEL_BASE_URL: "not-a-url" }), ModelConfigError);
+});

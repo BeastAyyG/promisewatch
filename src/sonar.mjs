@@ -39,6 +39,14 @@ function serializeError(err, token) {
   };
 }
 
+function stripTrailingSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") {
+    end -= 1;
+  }
+  return end === value.length ? value : value.slice(0, end);
+}
+
 export function readSonarConfig(env = process.env) {
   const token = (env?.SONAR_TOKEN ?? "").trim();
   const organization = (env?.SONAR_ORG ?? "").trim();
@@ -67,7 +75,7 @@ export function readSonarConfig(env = process.env) {
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
       throw new Error("unsupported protocol");
     }
-    hostUrl = parsed.toString().replace(/\/+$/, "");
+    hostUrl = stripTrailingSlashes(parsed.toString());
   } catch {
     return {
       ok: false,
