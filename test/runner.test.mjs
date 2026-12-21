@@ -116,7 +116,7 @@ test("runCli handles --repo with mocked fetch and logs pass failure on fetch err
 
     globalThis.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
     await withTempCwd(dir, async () => {
-      await runCli(["--repo", "octo/broken", "--no-omega", "--state", "runs/fail-state.json"]);
+      await runCli(["--repo", "octo/broken", "--no-omega", "--max-retries", "0", "--state", "runs/fail-state.json"]);
     });
     const failLog = await readOnlyLog(dir);
     assert.match(failLog, /pass 1 failed: GitHub \/repos\/octo\/broken\/.+ -> 500/);
@@ -143,6 +143,64 @@ test("node src/runner.mjs runs identically as an isolated subprocess CLI", async
     const checkpoint = JSON.parse(await readFile(join(dir, "runs", "checkpoint.json"), "utf8"));
     assert.equal(checkpoint.checkpoint.phase, "finished");
   } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("runCli discovers and resumes unfinished later Omega pass and updates incremental fetch state only on success", async () => {
+  const dir = await createTempWorkspace();
+  const originalFetch = globalThis.fetch;
+  try {
+    // Pass 1 succeeds on Omega for octo/inc and records state.githubFetch["octo/inc"].
+    const seenUrls = [];
+    globalThis.fetch = async (url) => {
+      seenUrls.push(url);
+      return { ok: true, status: 200, headers: new Headers(), json: async () => [] };
+    };
+    await withTempCwd(dir, async () => {
+      await runCli(["--repo", "octo/inc", "--omega", "--max-retries", "0", "--state", "runs/inc-state.json"]);
+    });
+    const state1 = JSON.parse(await readFile(join(dir, "runs", "inc-state.json"), "utf8"));
+    const firstFetchAt = state1.githubFetch["octo/inc"].lastSuccessfulFetchAt;
+    assert.ok(firstFetchAt);
+
+    // Failed pass must preserve previous lastSuccessfulFetchAt.
+    globalThis.fetch = async () => ({ ok: false, status: 500, headers: new Headers(), json: async () => ({}) });
+    await withTempCwd(dir, async () => {
+      await runCli(["--repo", "octo/inc", "--omega", "--max-retries", "0", "--state", "runs/inc-state.json"]);
+    });
+    const stateAfterFail = JSON.parse(await readFile(join(dir, "runs", "inc-state.json"), "utf8"));
+    assert.equal(stateAfterFail.githubFetch["octo/inc"].lastSuccessfulFetchAt, firstFetchAt);
+
+    // Simulate unfinished pass 3 checkpoint on disk; next run must discover & resume pass 3 (not restart pass 1).
+    const pass1Cp = JSON.parse(await readFile(join(dir, "runs", "checkpoint.json"), "utf8"));
+    const pass3Dir = join(dir, "runs", "omega-pass-3");
+    await mkdir(pass3Dir, { recursive: true });
+    const mid = {
+      ...pass1Cp.checkpoint,
+      phase: "after_superstep",
+      superstep: 3,
+      completedNodeIds: ["input", "mine", "miner_agent", "verify"],
+      nextNodeIds: ["verifier_agent"],
+    };
+    const { saveCheckpoint } = await import("../src/omega-workflow.mjs");
+    saveCheckpoint(pass3Dir, pass1Cp.workflowRunId, mid, { repo: "octo/inc", dryRun: true }, { pass: 3 });
+
+    const seenOnResume = [];
+    globalThis.fetch = async (url) => {
+      seenOnResume.push(url);
+      return { ok: true, status: 200, headers: new Headers(), json: async () => [] };
+    };
+    await withTempCwd(dir, async () => {
+      await runCli(["--repo", "octo/inc", "--omega", "--max-retries", "0", "--state", "runs/inc-state.json"]);
+    });
+    const log = await readOnlyLog(dir);
+    assert.match(log, /omega discovered unfinished checkpoint for pass 3/);
+    // Incremental run passed since on the earlier pass 2 fetch attempt.
+    assert.ok(seenUrls.length >= 3);
+    assert.equal(seenOnResume.length, 0); // pass 3 skipped already-completed mine step!
+  } finally {
+    globalThis.fetch = originalFetch;
     await rm(dir, { recursive: true, force: true });
   }
 });

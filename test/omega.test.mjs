@@ -1,12 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  CHECKPOINT_VERSION,
   omegaAvailable,
   describeWorkflow,
+  checkpointDirForPass,
   checkpointSaver,
+  discoverCheckpoints,
+  inspectCheckpoint,
   tools,
   runOmegaPass,
   loadCheckpoint,
@@ -23,6 +27,7 @@ test("omega workflow executes end to end on demo data and writes a checkpoint", 
     return;
   }
   const dir = await mkdtemp(join(tmpdir(), "pw-omega-"));
+  try {
   const logs = [];
   const result = await runOmegaPass({
     repo: null,
@@ -80,6 +85,9 @@ test("omega workflow executes end to end on demo data and writes a checkpoint", 
   assert.ok(!resumeLogs.some((l) => l === "omega step started: mine"), "mine was not repeated after resume");
   assert.ok(!resumeLogs.some((l) => l === "omega step started: verify"), "verify was not repeated after resume");
   assert.ok(resumeLogs.some((l) => l === "omega step started: safe_fixes"));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test("omega helpers handle missing, non-checkpoint, finished, and mismatched-input checkpoints", async (t) => {
@@ -130,6 +138,7 @@ test("omega helpers handle missing, non-checkpoint, finished, and mismatched-inp
   globalThis.fetch = async (url) => ({
     ok: true,
     status: 200,
+    headers: new Headers(),
     json: async () => (url.includes("/issues?") ? [] : []),
   });
   try {
@@ -138,5 +147,136 @@ test("omega helpers handle missing, non-checkpoint, finished, and mismatched-inp
     assert.deepEqual(mined.promises, []);
   } finally {
     globalThis.fetch = originalFetch;
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("multi-pass discovery, backup recovery, corruption handling, secret stripping, and deduplication", async (t) => {
+  if (!omegaAvailable) {
+    t.skip("@future-agi/omega-core is not installed");
+    return;
+  }
+  const baseDir = await mkdtemp(join(tmpdir(), "pw-omega-multi-"));
+  try {
+    // 1. Fresh pass 1 + pass 2 completed, pass 3 unfinished.
+    const pass1 = await runOmegaPass({ repo: null, dryRun: true, pass: 1, checkpointDir: checkpointDirForPass(baseDir, 1) });
+    assert.equal(pass1.status, "succeeded");
+    const saved1 = loadCheckpoint(checkpointDirForPass(baseDir, 1));
+    assert.equal(saved1.version, CHECKPOINT_VERSION);
+    assert.equal(saved1.pass, 1);
+
+    // Legacy v0 checkpoint (no version/pass/stepStates) in pass 2 must still be accepted.
+    const pass2Dir = checkpointDirForPass(baseDir, 2);
+    const { mkdir } = await import("node:fs/promises");
+    await mkdir(pass2Dir, { recursive: true });
+    await writeFile(
+      join(pass2Dir, "checkpoint.json"),
+      JSON.stringify({
+        workflowRunId: "legacy-run-2",
+        input: { repo: null, dryRun: true },
+        checkpoint: saved1.checkpoint,
+      })
+    );
+
+    // Pass 3 unfinished checkpoint (after verify).
+    const mid = pass1.checkpoints.find(
+      (c) => c.phase === "after_superstep" && c.completedNodeIds.includes("verify") && !c.completedNodeIds.includes("safe_fixes")
+    );
+    const pass3Dir = checkpointDirForPass(baseDir, 3);
+    saveCheckpoint(
+      pass3Dir,
+      "run-3",
+      mid,
+      { repo: null, dryRun: true, token: "ghp_never_store_in_checkpoint" },
+      {
+        pass: 3,
+        stepStates: {
+          mine: { status: "succeeded", attempts: 1 },
+          verify: { status: "succeeded", attempts: 1 },
+          safe_fixes: { status: "running", attempts: 1 }, // simulates crash mid-step
+        },
+      }
+    );
+
+    // Verify secret stripping and running -> interrupted normalization.
+    const rawPass3 = await readFile(join(pass3Dir, "checkpoint.json"), "utf8");
+    assert.equal(rawPass3.includes("ghp_never_store_in_checkpoint"), false);
+    const loadedPass3 = loadCheckpoint(pass3Dir);
+    assert.equal(loadedPass3.stepStates.safe_fixes.status, "interrupted");
+
+    // Pass 4 for a DIFFERENT repo must NOT collide with demo discovery.
+    saveCheckpoint(checkpointDirForPass(baseDir, 4), "run-4-other", mid, { repo: "other/repo", dryRun: true }, { pass: 4 });
+
+    // Discover should pick pass 3 (latest unfinished for repo=null), ignore pass 4 (other repo), and accept legacy pass 2.
+    const discovered = discoverCheckpoints(baseDir, { repo: null, dryRun: true });
+    assert.equal(discovered.all.length, 3);
+    assert.equal(discovered.resumable.length, 1);
+    assert.equal(discovered.resumable[0].pass, 3);
+    assert.equal(discovered.latestCompletedPass, 2);
+    assert.equal(discovered.nextPass, 3);
+
+    // Redundant identical save skips rewrite without creating unnecessary .bak; changed save creates .bak.
+    const changed = { ...mid, superstep: mid.superstep + 1 };
+    saveCheckpoint(pass3Dir, "run-3", mid, { repo: null, dryRun: true }, { pass: 3 });
+    saveCheckpoint(pass3Dir, "run-3", changed, { repo: null, dryRun: true }, { pass: 3 });
+
+    // Corrupt primary checkpoint.json and confirm automatic recovery from .bak.
+    await writeFile(join(pass3Dir, "checkpoint.json"), "{truncated json");
+    const recovered = inspectCheckpoint(pass3Dir);
+    assert.equal(recovered.ok, true);
+    assert.equal(recovered.recoveredFromBackup, true);
+
+    // Unsupported future version is rejected clearly (not silently accepted).
+    const badVerDir = join(baseDir, "omega-pass-5");
+    await mkdir(badVerDir, { recursive: true });
+    await writeFile(
+      join(badVerDir, "checkpoint.json"),
+      JSON.stringify({ version: 99, input: { repo: null, dryRun: true }, checkpoint: mid })
+    );
+    const badInspect = inspectCheckpoint(badVerDir);
+    assert.equal(badInspect.ok, false);
+    assert.match(badInspect.reason, /unsupported checkpoint version 99/);
+
+    const afterBad = discoverCheckpoints(baseDir, { repo: null, dryRun: true });
+    assert.equal(afterBad.invalid.length, 1);
+    assert.equal(afterBad.invalid[0].pass, 5);
+
+    // stepStates tracks failed -> retry -> succeeded transitions without exposing secrets.
+    const stateDir = join(baseDir, "events-test");
+    const saver = checkpointSaver(stateDir, { repo: null, dryRun: true }, { pass: 1 });
+    saver({ kind: "workflow.step.started", nodeId: "mine" });
+    saver({ kind: "workflow.step.failed", nodeId: "mine", error: new Error("timeout") });
+    saver({ kind: "workflow.step.started", nodeId: "mine" });
+    saver({ kind: "workflow.step.finished", nodeId: "mine" });
+    saver({ kind: "workflow.checkpointed", workflowRunId: "evt-1", checkpoint: { ...mid, completedNodeIds: ["mine"] } });
+    const evtLoaded = loadCheckpoint(stateDir);
+    assert.equal(evtLoaded.stepStates.mine.status, "succeeded");
+    assert.equal(evtLoaded.stepStates.mine.attempts, 2);
+
+    // Deduplication in verify_promises and morning_report prevents duplicates on resume/rerun.
+    const dupPromise = { id: "p-1", kind: "docs", text: "Update README guide", evidence: [] };
+    const dupEv = { type: "commit", title: "docs: update README", url: "https://example.invalid/c/1", date: "2026-12-01T00:00:00Z" };
+    const verified = await tools.verify_promises({ content: { promises: [dupPromise, dupPromise], evidence: [dupEv, dupEv] }, ok: true });
+    assert.equal(verified.checked.length, 1);
+
+    // Incremental fetch metadata flows through mine_promises when repo is provided.
+    const originalFetch = globalThis.fetch;
+    const seenUrls = [];
+    globalThis.fetch = async (url) => {
+      seenUrls.push(url);
+      return { ok: true, status: 200, headers: new Headers(), json: async () => [] };
+    };
+    try {
+      const mined = await tools.mine_promises({
+        content: { repo: "octo/inc", dryRun: true, since: "2026-12-10T00:00:00.000Z" },
+        ok: true,
+      });
+      assert.ok(seenUrls.some((u) => u.includes("/issues?") && u.includes("since=2026-12-10T00%3A00%3A00.000Z")));
+      assert.equal(mined.fetchedMeta.incremental, true);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  } finally {
+    await rm(baseDir, { recursive: true, force: true });
   }
 });

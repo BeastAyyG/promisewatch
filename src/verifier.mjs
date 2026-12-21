@@ -307,7 +307,20 @@ export function verify(promise, evidence = [], options = {}) {
   };
 }
 
-export function isSafeToAutoFix(promise) {
-  // Only low-risk chores that missed their explicit deadline go to Tirion unattended.
-  return ["docs", "quality", "todo"].includes(promise?.kind) && ["broken", "overdue"].includes(promise?.status);
+export const SAFE_FIX_CATEGORIES = Object.freeze(["docs", "quality", "todo"]);
+const ALLOWED_FIX_STATUSES = new Set(["broken", "overdue"]);
+const MIN_FIX_CONFIDENCE = 0.6;
+
+export function isSafeToAutoFix(promise, options = {}) {
+  // Strict allowlist: only low-risk categories with sufficient verification
+  // evidence and confidence may become automated fix proposals.
+  if (!promise || typeof promise !== "object") return false;
+  if (!SAFE_FIX_CATEGORIES.includes(promise.kind)) return false;
+  if (!ALLOWED_FIX_STATUSES.has(promise.status)) return false;
+  const minConfidence = typeof options.minConfidence === "number" ? options.minConfidence : MIN_FIX_CONFIDENCE;
+  if (typeof promise.confidence !== "number" || !Number.isFinite(promise.confidence) || promise.confidence < minConfidence) {
+    return false;
+  }
+  if (!Array.isArray(promise.evidence) || promise.evidence.length === 0) return false;
+  return true;
 }

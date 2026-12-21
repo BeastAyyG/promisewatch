@@ -12,7 +12,7 @@ import { verify, isSafeToAutoFix, keywords } from "../src/verifier.mjs";
 import { morningReport } from "../src/report.mjs";
 import { loadState, saveState, step } from "../src/state.mjs";
 import { tirionPrompt } from "../src/fixer.mjs";
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -254,13 +254,15 @@ test("verifier: explicit deadlines drive pending, overdue, and broken; updatedAt
   const overdue = { ...noDeadline, deadlineAt: "2026-12-17" };
   const overdueRes = verify(overdue, [], { now: REF_NOW });
   assert.equal(overdueRes.status, "overdue");
-  assert.equal(isSafeToAutoFix(overdueRes), true);
+  assert.equal(isSafeToAutoFix(overdueRes), false); // no supporting evidence
 
   const broken = { ...noDeadline, deadlineAt: "2026-12-01" };
   const brokenRes = verify(broken, [], { now: REF_NOW });
   assert.equal(brokenRes.status, "broken");
-  assert.equal(isSafeToAutoFix(brokenRes), true);
-  assert.equal(isSafeToAutoFix({ ...brokenRes, kind: "deadline" }), false);
+  assert.equal(isSafeToAutoFix(brokenRes), false); // no supporting evidence
+  const eligible = { ...brokenRes, evidence: [{ type: "pr", title: "Partial docs", merged: false }] };
+  assert.equal(isSafeToAutoFix(eligible), true);
+  assert.equal(isSafeToAutoFix({ ...eligible, kind: "deadline" }), false);
 
   // Missing evidence metadata and invalid input handled safely.
   const partialMeta = verify(noDeadline, [{ type: "pr" }, null, { title: undefined, date: "invalid" }], { now: REF_NOW });
@@ -294,20 +296,24 @@ test("morningReport renders all statuses, failures, missing sourceUrl, and tirio
 
 test("checkpoint resume skips finished steps (pull-the-plug)", async () => {
   const dir = await mkdtemp(join(tmpdir(), "pw-"));
-  const path = join(dir, "state.json");
-  const state = await loadState(path);
-  let runs = 0;
-  const log = () => {};
-  await step(state, path, "mine", async () => { runs += 1; return [1]; }, log);
-  const reloaded = await loadState(path);
-  const result = await step(reloaded, path, "mine", async () => { runs += 1; return [2]; }, log);
-  assert.equal(runs, 1);
-  assert.deepEqual(result, [1]);
-  await saveState(path, reloaded);
-  const voidResult = await step(reloaded, path, "noop", async () => undefined, log);
-  assert.equal(voidResult, undefined);
-  assert.equal(reloaded.done.noop, true);
-  assert.equal(await step(reloaded, path, "noop", async () => false, log), true);
+  try {
+    const path = join(dir, "state.json");
+    const state = await loadState(path);
+    let runs = 0;
+    const log = () => {};
+    await step(state, path, "mine", async () => { runs += 1; return [1]; }, log);
+    const reloaded = await loadState(path);
+    const result = await step(reloaded, path, "mine", async () => { runs += 1; return [2]; }, log);
+    assert.equal(runs, 1);
+    assert.deepEqual(result, [1]);
+    await saveState(path, reloaded);
+    const voidResult = await step(reloaded, path, "noop", async () => undefined, log);
+    assert.equal(voidResult, undefined);
+    assert.equal(reloaded.done.noop, true);
+    assert.equal(await step(reloaded, path, "noop", async () => false, log), true);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test("regression: SUGGESTION_RE grouping respects start-anchor and word boundaries", () => {
