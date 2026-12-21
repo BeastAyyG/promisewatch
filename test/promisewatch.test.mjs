@@ -378,3 +378,88 @@ test("regression: TEST_FILE_RE grouping matches full test paths and rejects part
     assert.equal(res.status, "in-progress");
   }
 });
+
+test("regression: list item and heading parsing handles malformed and adversarial inputs linearly", () => {
+  const normal = extractPromises({
+    id: "issue-30",
+    body: [
+      "",
+      "   *   [ ] Update the README guide",
+      "12. Add parser coverage tests",
+      "   ### Will upgrade Node to 22 by 2026-12-30",
+      "",
+      "####### Will ignore seven-hash heading",
+      "",
+      "-NoSpaceAfterBullet will update docs",
+      "",
+      "42.NoSpaceAfterNumber will add tests",
+      "",
+      "12.",
+      "- ",
+      "   ",
+    ].join("\n"),
+  });
+  const texts = normal.map((p) => p.text);
+  assert.ok(texts.includes("Update the README guide"));
+  assert.ok(texts.includes("Add parser coverage tests"));
+  assert.ok(texts.includes("Will upgrade Node to 22 by 2026-12-30"));
+  // Seven hashes and missing-space bullets are kept as plain lines rather than misparsed as headings/list items.
+  assert.ok(texts.some((t) => t.startsWith("#######")));
+  assert.ok(texts.some((t) => t.startsWith("-NoSpaceAfterBullet")));
+  assert.ok(texts.some((t) => t.startsWith("42.NoSpaceAfterNumber")));
+
+  // Adversarial large inputs with repeated spaces, digits, and hashes must finish cleanly with no hang.
+  const adversarialBody = [
+    `${" ".repeat(20_000)}- ${" ".repeat(20_000)}Update the README docs`,
+    `${"1".repeat(20_000)}.${" ".repeat(20_000)}Add parser tests`,
+    `${" ".repeat(20_000)}###${" ".repeat(20_000)}Will ship docs by 2026-12-30`,
+    "",
+    `${"#".repeat(20_000)} not a heading`,
+    "",
+    `${"1".repeat(20_000)}x not a list item`,
+    "",
+    `${"-*+".repeat(5_000)}`,
+  ].join("\n");
+  const adv = extractPromises({ id: "issue-31", body: adversarialBody });
+  assert.deepEqual(
+    adv.map((p) => p.text),
+    ["Update the README docs", "Add parser tests", "Will ship docs by 2026-12-30"]
+  );
+});
+
+test("regression: trailing sourceId digit extraction handles large adversarial inputs and fallbacks", () => {
+  const promise = {
+    id: "adv-1",
+    kind: "quality",
+    text: "Add retry timeout tests",
+    sourceId: `${"9".repeat(50_000)}a`,
+    sourceUrl: "https://example.invalid/issues/77",
+    evidence: [],
+  };
+
+  // Must not backtrack quadratically on 50k digits ending in non-digit, and must fall back to sourceUrl #77.
+  const matchedViaFallback = verify(
+    promise,
+    [{ type: "commit", title: "Implement changes (closes #77)", date: "2026-12-10T00:00:00Z" }],
+    { now: REF_NOW }
+  );
+  assert.equal(matchedViaFallback.status, "kept");
+  assert.equal(matchedViaFallback.evidence[0].relationship, "direct_reference");
+
+  // Direct numeric suffix without URL fallback.
+  const matchedViaId = verify(
+    { ...promise, sourceId: "issue-88", sourceUrl: null },
+    [{ type: "commit", title: "Done (fixes #88)", date: "2026-12-10T00:00:00Z" }],
+    { now: REF_NOW }
+  );
+  assert.equal(matchedViaId.status, "kept");
+  assert.equal(matchedViaId.evidence[0].relationship, "direct_reference");
+
+  // Empty sourceId and missing URL produce no false closing-ref match.
+  const noMatch = verify(
+    { ...promise, sourceId: "", sourceUrl: null },
+    [{ type: "commit", title: "Done (fixes #88)", date: "2026-12-10T00:00:00Z" }],
+    { now: REF_NOW }
+  );
+  assert.equal(noMatch.status, "pending");
+});

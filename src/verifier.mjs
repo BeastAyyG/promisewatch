@@ -45,9 +45,18 @@ function tokenSet(text) {
   return new Set(words.map(normalizeToken));
 }
 
+function extractTrailingDigits(value) {
+  const text = String(value ?? "");
+  let start = text.length;
+  while (start > 0 && text.charCodeAt(start - 1) >= 48 && text.charCodeAt(start - 1) <= 57) {
+    start -= 1;
+  }
+  return start < text.length ? text.slice(start) : null;
+}
+
 function extractSourceNumber(promise) {
-  const idMatch = /(\d+)$/.exec(String(promise?.sourceId ?? ""));
-  if (idMatch) return idMatch[1];
+  const idNumber = extractTrailingDigits(promise?.sourceId);
+  if (idNumber) return idNumber;
   const urlMatch = /\/(?:issues|pull)\/(\d+)(?:[/?#]|$)/.exec(String(promise?.sourceUrl ?? ""));
   return urlMatch ? urlMatch[1] : null;
 }

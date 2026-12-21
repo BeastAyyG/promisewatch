@@ -40,12 +40,42 @@ const DAY_FIRST_RE = /\b(?:by|before|until|due(?:\s+(?:by|on))?|on)\s+(\d{1,2})(
 const RELATIVE_DEADLINE_RE = /\b(?:(?:by|before|until|due)\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|tonight|eod|eow|end of (?:the )?(?:day|week|month|quarter|year)|next (?:week|month|release|sprint)|the release)|this (?:week|month|quarter|sprint))\b/i;
 
 const FENCE_RE = /^\s*(```|~~~)/;
-const LIST_ITEM_RE = /^\s*(?:[-*+]|\d+\.)\s+(.*)$/;
 const TASK_CHECKED_RE = /^\[[xX]\]\s*/;
 const TASK_OPEN_RE = /^\[\s\]\s*/;
 const BLOCKQUOTE_RE = /^\s*>/;
-const HEADING_RE = /^\s*#{1,6}\s+(.*)$/;
 const HTML_COMMENT_RE = /<!--[\s\S]*?-->/g;
+
+function isWhitespaceChar(ch) {
+  return ch !== undefined && /\s/.test(ch);
+}
+
+function parseListItem(rawLine) {
+  const trimmed = rawLine.trimStart();
+  if (!trimmed) return null;
+  if ("-*+".includes(trimmed[0])) {
+    return isWhitespaceChar(trimmed[1]) ? trimmed.slice(2).trim() : null;
+  }
+  let i = 0;
+  while (i < trimmed.length && trimmed.charCodeAt(i) >= 48 && trimmed.charCodeAt(i) <= 57) {
+    i += 1;
+  }
+  if (i > 0 && trimmed[i] === "." && isWhitespaceChar(trimmed[i + 1])) {
+    return trimmed.slice(i + 2).trim();
+  }
+  return null;
+}
+
+function parseHeading(rawLine) {
+  const trimmed = rawLine.trimStart();
+  let hashes = 0;
+  while (hashes < trimmed.length && trimmed[hashes] === "#") {
+    hashes += 1;
+  }
+  if (hashes >= 1 && hashes <= 6 && isWhitespaceChar(trimmed[hashes])) {
+    return trimmed.slice(hashes + 1).trim();
+  }
+  return null;
+}
 
 function normalizeSpaces(text) {
   return String(text ?? "").replace(/\s+/g, " ").trim();
@@ -210,22 +240,21 @@ function splitMarkdownStatements(rawText) {
       continue;
     }
 
-    const listMatch = LIST_ITEM_RE.exec(rawLine);
-    if (listMatch) {
+    const listItem = parseListItem(rawLine);
+    if (listItem !== null) {
       flush();
-      const itemBody = listMatch[1].trim();
-      if (TASK_CHECKED_RE.test(itemBody)) {
+      if (TASK_CHECKED_RE.test(listItem)) {
         current = { parts: [], skip: true };
         continue;
       }
-      current = { parts: [itemBody.replace(TASK_OPEN_RE, "")], skip: false };
+      current = { parts: [listItem.replace(TASK_OPEN_RE, "")], skip: false };
       continue;
     }
 
-    const headingMatch = HEADING_RE.exec(rawLine);
-    if (headingMatch) {
+    const heading = parseHeading(rawLine);
+    if (heading !== null) {
       flush();
-      current = { parts: [headingMatch[1].trim()], skip: false };
+      current = { parts: [heading], skip: false };
       continue;
     }
 
