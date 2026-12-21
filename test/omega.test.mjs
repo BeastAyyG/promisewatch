@@ -27,6 +27,7 @@ test("omega workflow executes end to end on demo data and writes a checkpoint", 
     return;
   }
   const dir = await mkdtemp(join(tmpdir(), "pw-omega-"));
+  try {
   const logs = [];
   const result = await runOmegaPass({
     repo: null,
@@ -84,6 +85,9 @@ test("omega workflow executes end to end on demo data and writes a checkpoint", 
   assert.ok(!resumeLogs.some((l) => l === "omega step started: mine"), "mine was not repeated after resume");
   assert.ok(!resumeLogs.some((l) => l === "omega step started: verify"), "verify was not repeated after resume");
   assert.ok(resumeLogs.some((l) => l === "omega step started: safe_fixes"));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test("omega helpers handle missing, non-checkpoint, finished, and mismatched-input checkpoints", async (t) => {

@@ -116,7 +116,7 @@ test("runCli handles --repo with mocked fetch and logs pass failure on fetch err
 
     globalThis.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
     await withTempCwd(dir, async () => {
-      await runCli(["--repo", "octo/broken", "--no-omega", "--state", "runs/fail-state.json"]);
+      await runCli(["--repo", "octo/broken", "--no-omega", "--max-retries", "0", "--state", "runs/fail-state.json"]);
     });
     const failLog = await readOnlyLog(dir);
     assert.match(failLog, /pass 1 failed: GitHub \/repos\/octo\/broken\/.+ -> 500/);
@@ -158,7 +158,7 @@ test("runCli discovers and resumes unfinished later Omega pass and updates incre
       return { ok: true, status: 200, headers: new Headers(), json: async () => [] };
     };
     await withTempCwd(dir, async () => {
-      await runCli(["--repo", "octo/inc", "--omega", "--state", "runs/inc-state.json"]);
+      await runCli(["--repo", "octo/inc", "--omega", "--max-retries", "0", "--state", "runs/inc-state.json"]);
     });
     const state1 = JSON.parse(await readFile(join(dir, "runs", "inc-state.json"), "utf8"));
     const firstFetchAt = state1.githubFetch["octo/inc"].lastSuccessfulFetchAt;
@@ -167,7 +167,7 @@ test("runCli discovers and resumes unfinished later Omega pass and updates incre
     // Failed pass must preserve previous lastSuccessfulFetchAt.
     globalThis.fetch = async () => ({ ok: false, status: 500, headers: new Headers(), json: async () => ({}) });
     await withTempCwd(dir, async () => {
-      await runCli(["--repo", "octo/inc", "--omega", "--state", "runs/inc-state.json"]);
+      await runCli(["--repo", "octo/inc", "--omega", "--max-retries", "0", "--state", "runs/inc-state.json"]);
     });
     const stateAfterFail = JSON.parse(await readFile(join(dir, "runs", "inc-state.json"), "utf8"));
     assert.equal(stateAfterFail.githubFetch["octo/inc"].lastSuccessfulFetchAt, firstFetchAt);
@@ -192,7 +192,7 @@ test("runCli discovers and resumes unfinished later Omega pass and updates incre
       return { ok: true, status: 200, headers: new Headers(), json: async () => [] };
     };
     await withTempCwd(dir, async () => {
-      await runCli(["--repo", "octo/inc", "--omega", "--state", "runs/inc-state.json"]);
+      await runCli(["--repo", "octo/inc", "--omega", "--max-retries", "0", "--state", "runs/inc-state.json"]);
     });
     const log = await readOnlyLog(dir);
     assert.match(log, /omega discovered unfinished checkpoint for pass 3/);
