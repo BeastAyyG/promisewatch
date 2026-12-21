@@ -28,6 +28,14 @@ const VALUE_OPTIONS = new Set([
   "max-pages",
   "report",
   "since",
+  "model-mode",
+  "model-type",
+  "model",
+  "provider-id",
+  "max-output-tokens",
+  "model-min-interval-ms",
+  "journal",
+  "lock-path",
 ]);
 
 const BOOLEAN_OPTIONS = new Set([
@@ -38,6 +46,8 @@ const BOOLEAN_OPTIONS = new Set([
   "apply-fixes",
   "dry-run",
   "no-incremental",
+  "enable-sonar",
+  "no-sonar",
   "verbose",
   "help",
   "version",
@@ -144,6 +154,14 @@ export function loadRuntimeConfig(rawArgs, env = process.env) {
   if (rawArgs.demo && rawArgs.repo) {
     throw new CliUsageError("Conflicting options: --demo and --repo cannot be used together.");
   }
+  if (rawArgs["enable-sonar"] && rawArgs["no-sonar"]) {
+    throw new CliUsageError("Conflicting options: --enable-sonar and --no-sonar cannot be used together.");
+  }
+
+  const modelMode = rawArgs["model-mode"] ? String(rawArgs["model-mode"]).toLowerCase() : "auto";
+  if (!["auto", "live", "echo"].includes(modelMode)) {
+    throw new CliUsageError(`Invalid --model-mode "${rawArgs["model-mode"]}": expected auto, live, or echo.`);
+  }
 
   const rawToken = env?.GITHUB_TOKEN;
   if (rawToken !== undefined && rawToken !== null && rawToken !== "") {
@@ -154,9 +172,14 @@ export function loadRuntimeConfig(rawArgs, env = process.env) {
 
   const envTimeout = env?.PROMISEWATCH_TIMEOUT_MS;
   const envRetries = env?.PROMISEWATCH_MAX_RETRIES;
+  const envInterval = env?.PROMISEWATCH_INTERVAL_MIN;
 
   const hours = parseNumberOption(rawArgs.hours, "hours", { min: 0, max: 168, fallback: 0 });
-  const intervalMin = parseNumberOption(rawArgs["interval-min"], "interval-min", { min: 0.01, max: 1440, fallback: 30 });
+  const intervalMin = parseNumberOption(
+    rawArgs["interval-min"] ?? (envInterval !== undefined && envInterval !== "" ? envInterval : undefined),
+    "interval-min",
+    { min: 0.01, max: 1440, fallback: 15 }
+  );
   const maxPasses = parseNumberOption(rawArgs["max-passes"], "max-passes", { min: 1, max: 1000, integer: true, fallback: null });
   const timeoutMs = parseNumberOption(
     rawArgs["timeout-ms"] ?? (envTimeout !== undefined && envTimeout !== "" ? envTimeout : undefined),
@@ -171,8 +194,20 @@ export function loadRuntimeConfig(rawArgs, env = process.env) {
   const perPage = parseNumberOption(rawArgs["per-page"], "per-page", { min: 1, max: 100, integer: true, fallback: 100 });
   const maxPages = parseNumberOption(rawArgs["max-pages"], "max-pages", { min: 1, max: 100, integer: true, fallback: 20 });
 
+  const maxOutputTokens = parseNumberOption(
+    rawArgs["max-output-tokens"] ?? env?.PROMISEWATCH_MODEL_MAX_OUTPUT_TOKENS,
+    "max-output-tokens",
+    { min: 64, max: 16_384, integer: true, fallback: 1_024 }
+  );
+  const modelMinIntervalMs = parseNumberOption(
+    rawArgs["model-min-interval-ms"] ?? env?.PROMISEWATCH_MODEL_MIN_REQUEST_INTERVAL_MS,
+    "model-min-interval-ms",
+    { min: 0, max: 600_000, integer: true, fallback: 65_000 }
+  );
   const statePath = validateSafePath(rawArgs.state ?? "runs/state.json", "state");
   const reportPath = validateSafePath(rawArgs.report ?? "runs/morning-report.md", "report");
+  const journalPath = rawArgs.journal ? validateSafePath(rawArgs.journal, "journal") : null;
+  const lockPath = rawArgs["lock-path"] ? validateSafePath(rawArgs["lock-path"], "lock-path") : "runs/promisewatch.lock";
 
   if (rawArgs.since !== undefined) {
     if (Number.isNaN(Date.parse(rawArgs.since))) {
@@ -199,6 +234,15 @@ export function loadRuntimeConfig(rawArgs, env = process.env) {
     statePath,
     reportPath,
     resolvedReportPath: resolve(reportPath),
+    journalPath,
+    lockPath,
+    maxOutputTokens,
+    modelMinIntervalMs,
+    modelMode,
+    modelType: rawArgs["model-type"] ?? null,
+    model: rawArgs.model ?? null,
+    providerId: rawArgs["provider-id"] ?? null,
+    enableSonar: rawArgs["no-sonar"] ? false : (rawArgs["enable-sonar"] ? true : null),
     verbose: Boolean(rawArgs.verbose),
     help: Boolean(rawArgs.help),
     version: Boolean(rawArgs.version),
@@ -235,7 +279,7 @@ export function formatHelp() {
     `  --apply-fixes             Invoke hardened Tirion proposal mode (requires review)`,
     `  --fresh                   Ignore saved checkpoints and start fresh`,
     `  --hours <n>               Duration to loop passes (default: 0, single pass)`,
-    `  --interval-min <n>        Minutes between passes (default: 30)`,
+    `  --interval-min <n>        Minutes between passes (default: 15)`,
     `  --max-passes <n>          Maximum number of workflow passes`,
     `  --timeout-ms <n>          GitHub API request timeout in ms (default: 10000)`,
     `  --max-retries <n>         GitHub API max retries (default: 2)`,
@@ -243,6 +287,16 @@ export function formatHelp() {
     `  --max-pages <n>           GitHub API max pages, 1-100 (default: 20)`,
     `  --since <iso>             Override incremental fetch timestamp`,
     `  --no-incremental          Disable incremental since-based GitHub fetching`,
+    `  --model-mode <mode>       Agent model mode: auto, live, or echo (default: auto)`,
+    `  --model-type <type>       Provider type: gateway, anthropic, openai-responses, ollama`,
+    `  --model <name>            Override OMEGA_MODEL name`,
+    `  --provider-id <id>        Override OMEGA_MODEL_PROVIDER_ID`,
+    `  --max-output-tokens <n>   Per-agent LLM output token cap, 64-16384 (default: 1024)`,
+    `  --model-min-interval-ms <n>  Min ms between live LLM calls (default: 65000)`,
+    `  --enable-sonar            Run SonarQube sonar_status inside cycles`,
+    `  --no-sonar                Disable automatic SonarQube sonar_status`,
+    `  --journal <path>          JSONL execution journal output path`,
+    `  --lock-path <path>        Lockfile path (default: runs/promisewatch.lock)`,
     `  --state <path>            State file path (default: runs/state.json)`,
     `  --report <path>           Report output path (default: runs/morning-report.md)`,
     `  --verbose                 Enable DEBUG log lines`,
