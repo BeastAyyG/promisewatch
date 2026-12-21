@@ -13,7 +13,7 @@ const STOP = new Set(
 );
 
 const DOCS_FILE_RE = /(?:^|\/)(?:readme|changelog|contributing|docs?|license)[^/]*$|\.(?:md|mdx|rst|txt)$/i;
-const TEST_FILE_RE = /(?:^|\/)(?:tests?|__tests__|spec)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/i;
+const TEST_FILE_RE = /(?:(?:^|\/)(?:tests?|__tests__|spec)(?:\/|$))|(?:\.(?:test|spec)\.[cm]?[jt]sx?$)/i;
 const DOCS_PREFIX_RE = /^(?:docs?|chore\(docs\))\s*:/i;
 const CLOSING_REF_RE = /\b(?:fix(?:es|ed)?|close[sd]?|resolve[sd]?|complete[sd]?|implement[sd]?)\s+#(\d+)\b/gi;
 const ANY_REF_RE = /#(\d+)\b/g;

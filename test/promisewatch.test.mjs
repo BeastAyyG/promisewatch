@@ -309,3 +309,72 @@ test("checkpoint resume skips finished steps (pull-the-plug)", async () => {
   assert.equal(reloaded.done.noop, true);
   assert.equal(await step(reloaded, path, "noop", async () => false, log), true);
 });
+
+test("regression: SUGGESTION_RE grouping respects start-anchor and word boundaries", () => {
+  // Start-anchored suggestion alternatives are rejected.
+  for (const s of [
+    "Maybe update the docs",
+    "Perhaps we will upgrade Node",
+    "Suggestion: add tests",
+    "Idea: write changelog",
+    "Optional update the README",
+    "We could update the README",
+    "Should we add tests",
+    "Consider updating docs",
+  ]) {
+    assert.equal(classify(s), null, `expected rejected suggestion: ${s}`);
+  }
+
+  // Unanchored suggestion alternatives match mid-sentence.
+  for (const s of [
+    "We might update the docs later",
+    "We could upgrade Node soon",
+    "It would be nice to add tests",
+    "We will update docs if we have time",
+    "This is just an idea to add tests",
+  ]) {
+    assert.equal(classify(s), null, `expected rejected mid-sentence suggestion: ${s}`);
+  }
+
+  // Start-anchored words appearing mid-sentence or as partial words must not reject real promises.
+  assert.equal(classify("We will ship the idea by 2026-12-30"), "deadline");
+  assert.equal(classify("We will fix the mighty parser bug by 2026-12-30"), "deadline");
+  assert.equal(classify("We considered options and will add parser tests"), "delivery");
+});
+
+test("regression: TEST_FILE_RE grouping matches full test paths and rejects partial/boundary non-matches", () => {
+  const docsPromise = {
+    id: "issue-20:test",
+    sourceId: "issue-20",
+    kind: "docs",
+    text: "Update README docs guide",
+    evidence: [],
+  };
+
+  // Intended test-only paths must be ignored as test_only_mismatch on a docs promise.
+  for (const file of [
+    "test/foo.mjs",
+    "tests/bar.js",
+    "pkg/__tests__/baz.ts",
+    "src/spec",
+    "src/auth.test.mjs",
+    "src/auth.spec.tsx",
+    "src/auth.test.js",
+  ]) {
+    const res = verify(docsPromise, [{ type: "commit", title: "Update README docs guide", files: [file] }], { now: REF_NOW });
+    assert.equal(res.ignoredEvidence.length, 1, `expected test_only_mismatch for ${file}`);
+    assert.match(res.ignoredEvidence[0].reason, /Test-only/);
+  }
+
+  // Partial names and trailing extensions past $ must not match TEST_FILE_RE.
+  for (const file of [
+    "src/testing/auth.mjs",
+    "src/contest.mjs",
+    "src/auth.test.mjs.bak",
+    "src/specialty/guide.mjs",
+  ]) {
+    const res = verify(docsPromise, [{ type: "commit", title: "Update README docs guide", files: [file] }], { now: REF_NOW });
+    assert.equal(res.ignoredEvidence.length, 0, `expected non-test file not to match TEST_FILE_RE: ${file}`);
+    assert.equal(res.status, "in-progress");
+  }
+});

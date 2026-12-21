@@ -31,7 +31,7 @@ const MONTHS = {
 const COMPLETED_PREFIX_RE = /^(?:already|previously|done|fixed|updated|added|completed|merged|shipped)\b[:\s-]?/i;
 const COMPLETED_VERB_RE = /\b(?:already (?:fixed|updated|added|implemented|merged|done|completed|upgraded|shipped)|has been (?:fixed|updated|added|merged|completed|shipped)|was (?:fixed|updated|added|merged|completed|shipped)|have (?:already )?(?:fixed|updated|added|implemented|merged|done|completed|upgraded|shipped)|(?:we|i)(?:'ve| have) (?:already )?(?:fixed|updated|added|implemented|merged|done|completed|upgraded|shipped)|(?:we|i) (?:fixed|updated|added|upgraded|merged|completed|shipped)\b)/i;
 const NEGATED_RE = /\b(?:won't|will not|do not plan to|don't plan to|not going to|no longer plan to|decided not to)\b/i;
-const SUGGESTION_RE = /^(?:maybe|perhaps|suggestion|idea|optional|nit|fyi|what if|how about|consider|we could|i could|could we|should we|would it)\b[:\s-]?|\b(?:might|could|would be nice|we should consider|if we (?:have time|decide|want|ever)|just an idea|optional:)\b/i;
+const SUGGESTION_RE = /(?:^(?:maybe|perhaps|suggestion|idea|optional|nit|fyi|what if|how about|consider|we could|i could|could we|should we|would it)\b[:\s-]?)|(?:\b(?:might|could|would be nice|we should consider|if we (?:have time|decide|want|ever)|just an idea|optional:)\b)/i;
 const HISTORICAL_RE = /\b(?:used to|in the past|originally planned|formerly|remember when|last (?:week|month|year|release)|someone said|as mentioned in|quoted from)\b/i;
 
 const ISO_DEADLINE_RE = /\b(?:by|before|until|due(?:\s+(?:by|on))?|on)\s+(\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?)\b/i;
