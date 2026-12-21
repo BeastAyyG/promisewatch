@@ -2,6 +2,10 @@ node_modules/
 .env
 runs/state.json
 runs/checkpoint.json
+runs/checkpoint.json.bak
+runs/morning-report.md
 runs/omega-pass-*/
 runs/night-shift-*.log
+runs/*.tmp
+runs/*.bak
 coverage/
