@@ -404,7 +404,8 @@ export function validateReporterOutput(raw, { env = process.env } = {}) {
 export function computeCycleDelta(previousSnapshot, currentPromises) {
   const prev = previousSnapshot && typeof previousSnapshot === "object" ? previousSnapshot : null;
   const currList = Array.isArray(currentPromises) ? currentPromises : [];
-  const nextSnapshot = {};
+  const nextSnapshot = prev ? { ...prev } : {};
+  // Incremental fetch: absence in this cycle does not mean resolved, keep monitoring.
   const newlyDiscovered = [];
   const completed = [];
   const regressed = [];

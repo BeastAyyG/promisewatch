@@ -34,6 +34,13 @@ export async function loadSupervisorState(path) {
   return null;
 }
 
+export function isSupervisorStateStale(state, nowMs, intervalMin = DEFAULT_SUPERVISOR_INTERVAL_MIN) {
+  if (!state || state.status !== "running") return false;
+  const beat = Date.parse(state.heartbeatAt ?? state.lastCycleAt ?? state.startedAt ?? "");
+  if (!Number.isFinite(beat)) return true;
+  return nowMs - beat > Math.max(120_000, intervalMin * 60_000 * 2);
+}
+
 export async function saveSupervisorState(path, state) {
   await mkdir(dirname(path), { recursive: true });
   const tmp = `${path}.tmp`;
@@ -126,7 +133,14 @@ export async function runSupervisedCycles({
   if (existing && Number.isInteger(initialNextCycleNumber) && initialNextCycleNumber > 0) {
     state.nextCycleNumber = initialNextCycleNumber;
   }
+  if (existing && isSupervisorStateStale(existing, startMs, intervalMin)) {
+    state.recoveredFromStaleAt = new Date(startMs).toISOString();
+    state.previousStatus = existing.status;
+    await onLog(`supervisor state was stale (running with old heartbeat); marking recovered and resuming`);
+  }
   state.status = "running";
+  state.heartbeatAt = new Date(startMs).toISOString();
+  state.pid = process.pid;
   await saveSupervisorState(statePath, state);
 
   const activeJournal = journal ?? createRunJournal({ runId: effectiveRunId, env, now: () => new Date(nowFn()).toISOString() });
@@ -180,6 +194,8 @@ export async function runSupervisedCycles({
       state.activeCycleId = cycleId;
       state.activeCycleNumber = cycleNumber;
       state.status = "running";
+      state.heartbeatAt = new Date(nowFn()).toISOString();
+      state.pid = process.pid;
       await saveSupervisorState(statePath, state);
 
       await activeJournal.record("cycle.started", {
@@ -334,6 +350,8 @@ export async function runSupervisedCycles({
         deadlineMs,
         minCooldownMs,
       });
+      state.heartbeatAt = new Date(nowFn()).toISOString();
+      await saveSupervisorState(statePath, state);
       await onLog(`sleeping ${Math.round(waitMs / 1000)}s until next cycle (${cycleNumber + 1})`);
       await sleepFn(waitMs);
     } while (!isShuttingDown() && nowFn() < deadlineMs);

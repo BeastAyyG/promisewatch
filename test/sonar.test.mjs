@@ -201,23 +201,24 @@ test("3, 4, 5. open issues pagination, deduplication, and severity/type/status a
   });
 });
 
-test("6 & 7. missing SONAR_TOKEN, org, project key, or invalid SONAR_HOST_URL blocks HTTP calls", async () => {
+test("6 & 7. SONAR_TOKEN optional for public reads; missing org/key or invalid host blocks HTTP", async () => {
   let called = false;
-  const fetchImpl = async () => {
+  const seenHeaders = [];
+  const fetchImpl = async (url, opts) => {
     called = true;
-    return makeResponse({});
+    seenHeaders.push(opts?.headers ?? {});
+    return defaultHandlers()(url);
   };
 
   const noToken = await getSonarStatus({
     env: { SONAR_ORG: "org", SONAR_PROJECT_KEY: "proj" },
     fetchImpl,
   });
-  assert.equal(noToken.ok, false);
-  assert.equal(noToken.outcome, "missing_config");
-  assert.equal(noToken.healthy, false);
-  assert.equal(noToken.qualityGatePassed, false);
-  assert.deepEqual(noToken.errors[0].missing, ["SONAR_TOKEN"]);
-  assert.equal(called, false);
+  assert.equal(noToken.ok, true);
+  assert.equal(noToken.qualityGatePassed, true);
+  assert.equal(called, true);
+  assert.ok(seenHeaders.every((h) => !("authorization" in h)));
+  called = false;
 
   const noOrgOrKey = await getSonarStatus({
     env: { SONAR_TOKEN: TEST_TOKEN },

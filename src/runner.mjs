@@ -179,7 +179,7 @@ export async function runCli(argv = process.argv.slice(2), options = {}) {
   const { repo, dryRun, fresh } = config;
   const enableSonar = config.enableSonar !== null
     ? config.enableSonar
-    : Boolean(env.SONAR_TOKEN && env.SONAR_ORG && env.SONAR_PROJECT_KEY);
+    : Boolean(env.SONAR_ORG && env.SONAR_PROJECT_KEY);
 
   async function oneOmegaPass(pass, cycleCtx = {}) {
     const checkpointDir = checkpointDirForPass("runs", pass);
