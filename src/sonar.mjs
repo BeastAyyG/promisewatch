@@ -54,7 +54,7 @@ export function readSonarConfig(env = process.env) {
   const rawHost = (env?.SONAR_HOST_URL ?? "").trim() || DEFAULT_SONAR_HOST_URL;
 
   const missing = [];
-  if (!token) missing.push("SONAR_TOKEN");
+  // SONAR_TOKEN is optional: public projects are readable unauthenticated.
   if (!organization) missing.push("SONAR_ORG");
   if (!projectKey) missing.push("SONAR_PROJECT_KEY");
 
@@ -175,7 +175,7 @@ async function sonarRequestJson(config, endpoint, params, options = {}) {
   const headers = {
     accept: "application/json",
     "user-agent": "promisewatch",
-    authorization: `Bearer ${config.token}`,
+    ...(config.token ? { authorization: `Bearer ${config.token}` } : {}),
   };
 
   let lastError;

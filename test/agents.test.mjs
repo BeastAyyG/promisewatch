@@ -380,3 +380,9 @@ test("controlled promise-mining fixture handles issue, PR, completed evidence, a
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("computeCycleDelta preserves monitored promises absent in incremental cycle", () => {
+  const prev = { a: "pending", b: "kept" };
+  const delta = computeCycleDelta(prev, []);
+  assert.deepEqual(delta.nextSnapshot, prev);
+});

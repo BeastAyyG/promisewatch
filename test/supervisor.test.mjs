@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { computeNextDelayMs, runSupervisedCycles } from "../src/supervisor.mjs";
+import { computeNextDelayMs, isSupervisorStateStale, runSupervisedCycles } from "../src/supervisor.mjs";
 import { createRunJournal } from "../src/journal.mjs";
 
 test("computeNextDelayMs compensates drift and respects rate-limit resetAt and deadline", () => {
@@ -208,4 +208,11 @@ test("supervisor honors persisted rate-limit cooldown after restart and clamps t
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("isSupervisorStateStale detects dead running state by heartbeat", () => {
+  const now = Date.parse("2026-12-22T00:00:00Z");
+  assert.equal(isSupervisorStateStale({ status: "running", heartbeatAt: "2026-12-21T20:00:00Z" }, now, 15), true);
+  assert.equal(isSupervisorStateStale({ status: "running", heartbeatAt: "2026-12-21T23:55:00Z" }, now, 15), false);
+  assert.equal(isSupervisorStateStale({ status: "succeeded", heartbeatAt: "2026-12-21T20:00:00Z" }, now, 15), false);
 });
