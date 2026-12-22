@@ -1,0 +1,986 @@
+2026-12-22T07:10:33.034Z [WARN] running Omega agents in explicit offline-echo mode (deterministic tools only, no LLM reasoning)
+2026-12-22T07:10:33.044Z night shift pass 1 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T07:10:33.061Z omega step started: input
+2026-12-22T07:10:33.065Z omega step finished: input
+2026-12-22T07:10:33.068Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\checkpoint.json
+2026-12-22T07:10:33.070Z omega step started: mine
+2026-12-22T07:10:33.869Z omega step finished: mine
+2026-12-22T07:10:33.873Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\checkpoint.json
+2026-12-22T07:10:33.875Z omega step started: miner_agent
+2026-12-22T07:10:33.904Z omega step finished: miner_agent
+2026-12-22T07:10:33.912Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\checkpoint.json
+2026-12-22T07:10:33.913Z omega step started: verify
+2026-12-22T07:10:35.669Z omega step finished: verify
+2026-12-22T07:10:35.672Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\checkpoint.json
+2026-12-22T07:10:35.672Z omega step started: verifier_agent
+2026-12-22T07:10:35.675Z omega step finished: verifier_agent
+2026-12-22T07:10:35.679Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\checkpoint.json
+2026-12-22T07:10:35.679Z omega step started: safe_fixes
+2026-12-22T07:10:35.680Z omega step finished: safe_fixes
+2026-12-22T07:10:35.684Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\checkpoint.json
+2026-12-22T07:10:35.684Z omega step started: fixer_agent
+2026-12-22T07:10:35.686Z omega step finished: fixer_agent
+2026-12-22T07:10:35.690Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\checkpoint.json
+2026-12-22T07:10:35.691Z omega step started: morning_report
+2026-12-22T07:10:35.693Z omega step finished: morning_report
+2026-12-22T07:10:35.697Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\checkpoint.json
+2026-12-22T07:10:35.704Z omega step started: reporter_agent
+2026-12-22T07:10:35.707Z omega step finished: reporter_agent
+2026-12-22T07:10:35.719Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\checkpoint.json
+2026-12-22T07:10:35.732Z omega step started: output
+2026-12-22T07:10:35.734Z omega step finished: output
+2026-12-22T07:10:35.744Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\checkpoint.json
+2026-12-22T07:10:35.752Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\checkpoint.json
+2026-12-22T07:10:35.753Z omega pass 1 succeeded (workflowRunId=workflow_run_bd64403a-4d6e-4c80-ad06-7ad28602b76d, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T07:10:35.754Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T07:10:35.754Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T07:10:35.754Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T07:10:35.754Z fix proposals: 0 (dryRun=true)
+2026-12-22T07:10:35.755Z morning report written to runs/morning-report.md
+2026-12-22T07:10:35.755Z omega checkpoint evidence: runs\checkpoint.json
+2026-12-22T07:10:35.763Z sleeping 897s until next cycle (2)
+2026-12-22T07:10:35.765Z sleeping 15 min, checkpoint saved
+2026-12-22T07:25:33.068Z night shift pass 2 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T07:25:33.071Z omega step started: input
+2026-12-22T07:25:33.072Z omega step finished: input
+2026-12-22T07:25:33.073Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-2\checkpoint.json
+2026-12-22T07:25:33.074Z omega step started: mine
+2026-12-22T07:25:33.791Z omega step finished: mine
+2026-12-22T07:25:33.794Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-2\checkpoint.json
+2026-12-22T07:25:33.796Z omega step started: miner_agent
+2026-12-22T07:25:33.798Z omega step finished: miner_agent
+2026-12-22T07:25:33.801Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-2\checkpoint.json
+2026-12-22T07:25:33.802Z omega step started: verify
+2026-12-22T07:25:34.815Z omega step finished: verify
+2026-12-22T07:25:34.818Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-2\checkpoint.json
+2026-12-22T07:25:34.819Z omega step started: verifier_agent
+2026-12-22T07:25:34.822Z omega step finished: verifier_agent
+2026-12-22T07:25:34.826Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-2\checkpoint.json
+2026-12-22T07:25:34.826Z omega step started: safe_fixes
+2026-12-22T07:25:34.827Z omega step finished: safe_fixes
+2026-12-22T07:25:34.831Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-2\checkpoint.json
+2026-12-22T07:25:34.832Z omega step started: fixer_agent
+2026-12-22T07:25:34.834Z omega step finished: fixer_agent
+2026-12-22T07:25:34.838Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-2\checkpoint.json
+2026-12-22T07:25:34.839Z omega step started: morning_report
+2026-12-22T07:25:34.841Z omega step finished: morning_report
+2026-12-22T07:25:34.846Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-2\checkpoint.json
+2026-12-22T07:25:34.847Z omega step started: reporter_agent
+2026-12-22T07:25:34.849Z omega step finished: reporter_agent
+2026-12-22T07:25:34.856Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-2\checkpoint.json
+2026-12-22T07:25:34.857Z omega step started: output
+2026-12-22T07:25:34.859Z omega step finished: output
+2026-12-22T07:25:34.871Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-2\checkpoint.json
+2026-12-22T07:25:34.879Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-2\checkpoint.json
+2026-12-22T07:25:34.881Z omega pass 2 succeeded (workflowRunId=workflow_run_667dd3af-9e2d-436b-91e0-e5d409069928, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T07:25:34.881Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T07:25:34.881Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T07:25:34.881Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T07:25:34.882Z fix proposals: 0 (dryRun=true)
+2026-12-22T07:25:34.882Z morning report written to runs/morning-report.md
+2026-12-22T07:25:34.882Z omega checkpoint evidence: runs\omega-pass-2\checkpoint.json
+2026-12-22T07:25:34.885Z sleeping 898s until next cycle (3)
+2026-12-22T07:25:34.885Z sleeping 15 min, checkpoint saved
+2026-12-22T07:40:33.066Z night shift pass 3 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T07:40:33.068Z omega step started: input
+2026-12-22T07:40:33.068Z omega step finished: input
+2026-12-22T07:40:33.069Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-3\checkpoint.json
+2026-12-22T07:40:33.069Z omega step started: mine
+2026-12-22T07:40:33.826Z omega step finished: mine
+2026-12-22T07:40:33.829Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-3\checkpoint.json
+2026-12-22T07:40:33.837Z omega step started: miner_agent
+2026-12-22T07:40:33.842Z omega step finished: miner_agent
+2026-12-22T07:40:33.847Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-3\checkpoint.json
+2026-12-22T07:40:33.850Z omega step started: verify
+2026-12-22T07:40:34.289Z omega step finished: verify
+2026-12-22T07:40:34.293Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-3\checkpoint.json
+2026-12-22T07:40:34.294Z omega step started: verifier_agent
+2026-12-22T07:40:34.296Z omega step finished: verifier_agent
+2026-12-22T07:40:34.300Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-3\checkpoint.json
+2026-12-22T07:40:34.301Z omega step started: safe_fixes
+2026-12-22T07:40:34.301Z omega step finished: safe_fixes
+2026-12-22T07:40:34.306Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-3\checkpoint.json
+2026-12-22T07:40:34.307Z omega step started: fixer_agent
+2026-12-22T07:40:34.310Z omega step finished: fixer_agent
+2026-12-22T07:40:34.314Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-3\checkpoint.json
+2026-12-22T07:40:34.315Z omega step started: morning_report
+2026-12-22T07:40:34.317Z omega step finished: morning_report
+2026-12-22T07:40:34.322Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-3\checkpoint.json
+2026-12-22T07:40:34.323Z omega step started: reporter_agent
+2026-12-22T07:40:34.325Z omega step finished: reporter_agent
+2026-12-22T07:40:34.330Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-3\checkpoint.json
+2026-12-22T07:40:34.331Z omega step started: output
+2026-12-22T07:40:34.332Z omega step finished: output
+2026-12-22T07:40:34.338Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-3\checkpoint.json
+2026-12-22T07:40:34.347Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-3\checkpoint.json
+2026-12-22T07:40:34.348Z omega pass 3 succeeded (workflowRunId=workflow_run_8f2226d1-220a-4322-84bf-4d004db8601c, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T07:40:34.349Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T07:40:34.349Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T07:40:34.350Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T07:40:34.350Z fix proposals: 0 (dryRun=true)
+2026-12-22T07:40:34.353Z morning report written to runs/morning-report.md
+2026-12-22T07:40:34.356Z omega checkpoint evidence: runs\omega-pass-3\checkpoint.json
+2026-12-22T07:40:34.367Z sleeping 899s until next cycle (4)
+2026-12-22T07:40:34.371Z sleeping 15 min, checkpoint saved
+2026-12-22T07:55:33.091Z night shift pass 4 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T07:55:33.093Z omega step started: input
+2026-12-22T07:55:33.096Z omega step finished: input
+2026-12-22T07:55:33.097Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-4\checkpoint.json
+2026-12-22T07:55:33.101Z omega step started: mine
+2026-12-22T07:55:33.763Z omega step finished: mine
+2026-12-22T07:55:33.770Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-4\checkpoint.json
+2026-12-22T07:55:33.771Z omega step started: miner_agent
+2026-12-22T07:55:33.773Z omega step finished: miner_agent
+2026-12-22T07:55:33.777Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-4\checkpoint.json
+2026-12-22T07:55:33.777Z omega step started: verify
+2026-12-22T07:55:34.449Z omega step finished: verify
+2026-12-22T07:55:34.453Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-4\checkpoint.json
+2026-12-22T07:55:34.453Z omega step started: verifier_agent
+2026-12-22T07:55:34.455Z omega step finished: verifier_agent
+2026-12-22T07:55:34.459Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-4\checkpoint.json
+2026-12-22T07:55:34.459Z omega step started: safe_fixes
+2026-12-22T07:55:34.461Z omega step finished: safe_fixes
+2026-12-22T07:55:34.465Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-4\checkpoint.json
+2026-12-22T07:55:34.467Z omega step started: fixer_agent
+2026-12-22T07:55:34.469Z omega step finished: fixer_agent
+2026-12-22T07:55:34.473Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-4\checkpoint.json
+2026-12-22T07:55:34.474Z omega step started: morning_report
+2026-12-22T07:55:34.475Z omega step finished: morning_report
+2026-12-22T07:55:34.481Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-4\checkpoint.json
+2026-12-22T07:55:34.482Z omega step started: reporter_agent
+2026-12-22T07:55:34.485Z omega step finished: reporter_agent
+2026-12-22T07:55:34.493Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-4\checkpoint.json
+2026-12-22T07:55:34.494Z omega step started: output
+2026-12-22T07:55:34.497Z omega step finished: output
+2026-12-22T07:55:34.506Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-4\checkpoint.json
+2026-12-22T07:55:34.518Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-4\checkpoint.json
+2026-12-22T07:55:34.520Z omega pass 4 succeeded (workflowRunId=workflow_run_d3aaa6fc-de35-4f38-95c0-a477214a5e7f, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T07:55:34.520Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T07:55:34.525Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T07:55:34.526Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T07:55:34.526Z fix proposals: 0 (dryRun=true)
+2026-12-22T07:55:34.527Z morning report written to runs/morning-report.md
+2026-12-22T07:55:34.527Z omega checkpoint evidence: runs\omega-pass-4\checkpoint.json
+2026-12-22T07:55:34.532Z sleeping 899s until next cycle (5)
+2026-12-22T07:55:34.533Z sleeping 15 min, checkpoint saved
+2026-12-22T08:10:33.101Z night shift pass 5 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T08:10:33.104Z omega step started: input
+2026-12-22T08:10:33.105Z omega step finished: input
+2026-12-22T08:10:33.108Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-5\checkpoint.json
+2026-12-22T08:10:33.112Z omega step started: mine
+2026-12-22T08:10:33.847Z omega step finished: mine
+2026-12-22T08:10:33.853Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-5\checkpoint.json
+2026-12-22T08:10:33.861Z omega step started: miner_agent
+2026-12-22T08:10:33.863Z omega step finished: miner_agent
+2026-12-22T08:10:33.867Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-5\checkpoint.json
+2026-12-22T08:10:33.867Z omega step started: verify
+2026-12-22T08:10:34.256Z omega step finished: verify
+2026-12-22T08:10:34.261Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-5\checkpoint.json
+2026-12-22T08:10:34.263Z omega step started: verifier_agent
+2026-12-22T08:10:34.265Z omega step finished: verifier_agent
+2026-12-22T08:10:34.268Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-5\checkpoint.json
+2026-12-22T08:10:34.269Z omega step started: safe_fixes
+2026-12-22T08:10:34.269Z omega step finished: safe_fixes
+2026-12-22T08:10:34.273Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-5\checkpoint.json
+2026-12-22T08:10:34.274Z omega step started: fixer_agent
+2026-12-22T08:10:34.276Z omega step finished: fixer_agent
+2026-12-22T08:10:34.280Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-5\checkpoint.json
+2026-12-22T08:10:34.281Z omega step started: morning_report
+2026-12-22T08:10:34.282Z omega step finished: morning_report
+2026-12-22T08:10:34.288Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-5\checkpoint.json
+2026-12-22T08:10:34.289Z omega step started: reporter_agent
+2026-12-22T08:10:34.292Z omega step finished: reporter_agent
+2026-12-22T08:10:34.297Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-5\checkpoint.json
+2026-12-22T08:10:34.298Z omega step started: output
+2026-12-22T08:10:34.299Z omega step finished: output
+2026-12-22T08:10:34.306Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-5\checkpoint.json
+2026-12-22T08:10:34.314Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-5\checkpoint.json
+2026-12-22T08:10:34.315Z omega pass 5 succeeded (workflowRunId=workflow_run_30c63747-a79f-48a5-9da9-9f80e5c10e31, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T08:10:34.315Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T08:10:34.316Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T08:10:34.316Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T08:10:34.316Z fix proposals: 0 (dryRun=true)
+2026-12-22T08:10:34.317Z morning report written to runs/morning-report.md
+2026-12-22T08:10:34.320Z omega checkpoint evidence: runs\omega-pass-5\checkpoint.json
+2026-12-22T08:10:34.327Z sleeping 899s until next cycle (6)
+2026-12-22T08:10:34.328Z sleeping 15 min, checkpoint saved
+2026-12-22T08:25:33.109Z night shift pass 6 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T08:25:33.111Z omega step started: input
+2026-12-22T08:25:33.112Z omega step finished: input
+2026-12-22T08:25:33.114Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-6\checkpoint.json
+2026-12-22T08:25:33.115Z omega step started: mine
+2026-12-22T08:25:33.910Z omega step finished: mine
+2026-12-22T08:25:33.913Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-6\checkpoint.json
+2026-12-22T08:25:33.914Z omega step started: miner_agent
+2026-12-22T08:25:33.916Z omega step finished: miner_agent
+2026-12-22T08:25:33.923Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-6\checkpoint.json
+2026-12-22T08:25:33.924Z omega step started: verify
+2026-12-22T08:25:34.361Z omega step finished: verify
+2026-12-22T08:25:34.365Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-6\checkpoint.json
+2026-12-22T08:25:34.366Z omega step started: verifier_agent
+2026-12-22T08:25:34.368Z omega step finished: verifier_agent
+2026-12-22T08:25:34.374Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-6\checkpoint.json
+2026-12-22T08:25:34.375Z omega step started: safe_fixes
+2026-12-22T08:25:34.376Z omega step finished: safe_fixes
+2026-12-22T08:25:34.381Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-6\checkpoint.json
+2026-12-22T08:25:34.383Z omega step started: fixer_agent
+2026-12-22T08:25:34.385Z omega step finished: fixer_agent
+2026-12-22T08:25:34.390Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-6\checkpoint.json
+2026-12-22T08:25:34.391Z omega step started: morning_report
+2026-12-22T08:25:34.393Z omega step finished: morning_report
+2026-12-22T08:25:34.399Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-6\checkpoint.json
+2026-12-22T08:25:34.400Z omega step started: reporter_agent
+2026-12-22T08:25:34.405Z omega step finished: reporter_agent
+2026-12-22T08:25:34.416Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-6\checkpoint.json
+2026-12-22T08:25:34.417Z omega step started: output
+2026-12-22T08:25:34.419Z omega step finished: output
+2026-12-22T08:25:34.429Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-6\checkpoint.json
+2026-12-22T08:25:34.443Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-6\checkpoint.json
+2026-12-22T08:25:34.445Z omega pass 6 succeeded (workflowRunId=workflow_run_0958fc03-ef15-4584-9b81-9ee8c264961f, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T08:25:34.450Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T08:25:34.451Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T08:25:34.452Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T08:25:34.452Z fix proposals: 0 (dryRun=true)
+2026-12-22T08:25:34.453Z morning report written to runs/morning-report.md
+2026-12-22T08:25:34.454Z omega checkpoint evidence: runs\omega-pass-6\checkpoint.json
+2026-12-22T08:25:34.459Z sleeping 899s until next cycle (7)
+2026-12-22T08:25:34.460Z sleeping 15 min, checkpoint saved
+2026-12-22T08:40:33.121Z night shift pass 7 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T08:40:33.134Z omega step started: input
+2026-12-22T08:40:33.135Z omega step finished: input
+2026-12-22T08:40:33.136Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-7\checkpoint.json
+2026-12-22T08:40:33.141Z omega step started: mine
+2026-12-22T08:40:33.885Z omega step finished: mine
+2026-12-22T08:40:33.888Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-7\checkpoint.json
+2026-12-22T08:40:33.892Z omega step started: miner_agent
+2026-12-22T08:40:33.894Z omega step finished: miner_agent
+2026-12-22T08:40:33.899Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-7\checkpoint.json
+2026-12-22T08:40:33.900Z omega step started: verify
+2026-12-22T08:40:34.358Z omega step finished: verify
+2026-12-22T08:40:34.364Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-7\checkpoint.json
+2026-12-22T08:40:34.365Z omega step started: verifier_agent
+2026-12-22T08:40:34.368Z omega step finished: verifier_agent
+2026-12-22T08:40:34.375Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-7\checkpoint.json
+2026-12-22T08:40:34.376Z omega step started: safe_fixes
+2026-12-22T08:40:34.377Z omega step finished: safe_fixes
+2026-12-22T08:40:34.382Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-7\checkpoint.json
+2026-12-22T08:40:34.383Z omega step started: fixer_agent
+2026-12-22T08:40:34.385Z omega step finished: fixer_agent
+2026-12-22T08:40:34.390Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-7\checkpoint.json
+2026-12-22T08:40:34.395Z omega step started: morning_report
+2026-12-22T08:40:34.397Z omega step finished: morning_report
+2026-12-22T08:40:34.402Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-7\checkpoint.json
+2026-12-22T08:40:34.404Z omega step started: reporter_agent
+2026-12-22T08:40:34.408Z omega step finished: reporter_agent
+2026-12-22T08:40:34.418Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-7\checkpoint.json
+2026-12-22T08:40:34.420Z omega step started: output
+2026-12-22T08:40:34.423Z omega step finished: output
+2026-12-22T08:40:34.436Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-7\checkpoint.json
+2026-12-22T08:40:34.448Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-7\checkpoint.json
+2026-12-22T08:40:34.449Z omega pass 7 succeeded (workflowRunId=workflow_run_be648a46-89e6-4f59-a45d-8824b8200f5a, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T08:40:34.450Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T08:40:34.450Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T08:40:34.451Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T08:40:34.451Z fix proposals: 0 (dryRun=true)
+2026-12-22T08:40:34.452Z morning report written to runs/morning-report.md
+2026-12-22T08:40:34.453Z omega checkpoint evidence: runs\omega-pass-7\checkpoint.json
+2026-12-22T08:40:34.458Z sleeping 899s until next cycle (8)
+2026-12-22T08:40:34.458Z sleeping 15 min, checkpoint saved
+2026-12-22T08:55:33.124Z night shift pass 8 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T08:55:33.126Z omega step started: input
+2026-12-22T08:55:33.126Z omega step finished: input
+2026-12-22T08:55:33.127Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-8\checkpoint.json
+2026-12-22T08:55:33.129Z omega step started: mine
+2026-12-22T08:55:33.835Z omega step finished: mine
+2026-12-22T08:55:33.839Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-8\checkpoint.json
+2026-12-22T08:55:33.841Z omega step started: miner_agent
+2026-12-22T08:55:33.843Z omega step finished: miner_agent
+2026-12-22T08:55:33.847Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-8\checkpoint.json
+2026-12-22T08:55:33.849Z omega step started: verify
+2026-12-22T08:55:35.211Z omega step finished: verify
+2026-12-22T08:55:35.214Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-8\checkpoint.json
+2026-12-22T08:55:35.216Z omega step started: verifier_agent
+2026-12-22T08:55:35.217Z omega step finished: verifier_agent
+2026-12-22T08:55:35.222Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-8\checkpoint.json
+2026-12-22T08:55:35.224Z omega step started: safe_fixes
+2026-12-22T08:55:35.225Z omega step finished: safe_fixes
+2026-12-22T08:55:35.231Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-8\checkpoint.json
+2026-12-22T08:55:35.232Z omega step started: fixer_agent
+2026-12-22T08:55:35.235Z omega step finished: fixer_agent
+2026-12-22T08:55:35.239Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-8\checkpoint.json
+2026-12-22T08:55:35.241Z omega step started: morning_report
+2026-12-22T08:55:35.243Z omega step finished: morning_report
+2026-12-22T08:55:35.251Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-8\checkpoint.json
+2026-12-22T08:55:35.253Z omega step started: reporter_agent
+2026-12-22T08:55:35.255Z omega step finished: reporter_agent
+2026-12-22T08:55:35.271Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-8\checkpoint.json
+2026-12-22T08:55:35.277Z omega step started: output
+2026-12-22T08:55:35.279Z omega step finished: output
+2026-12-22T08:55:35.291Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-8\checkpoint.json
+2026-12-22T08:55:35.308Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-8\checkpoint.json
+2026-12-22T08:55:35.310Z omega pass 8 succeeded (workflowRunId=workflow_run_9c169375-291e-4259-bb7a-7ff9419d1ea5, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T08:55:35.311Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T08:55:35.312Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T08:55:35.312Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T08:55:35.313Z fix proposals: 0 (dryRun=true)
+2026-12-22T08:55:35.314Z morning report written to runs/morning-report.md
+2026-12-22T08:55:35.314Z omega checkpoint evidence: runs\omega-pass-8\checkpoint.json
+2026-12-22T08:55:35.320Z sleeping 898s until next cycle (9)
+2026-12-22T08:55:35.320Z sleeping 15 min, checkpoint saved
+2026-12-22T09:10:33.140Z night shift pass 9 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T09:10:33.144Z omega step started: input
+2026-12-22T09:10:33.144Z omega step finished: input
+2026-12-22T09:10:33.146Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-9\checkpoint.json
+2026-12-22T09:10:33.147Z omega step started: mine
+2026-12-22T09:10:33.920Z omega step finished: mine
+2026-12-22T09:10:33.924Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-9\checkpoint.json
+2026-12-22T09:10:33.925Z omega step started: miner_agent
+2026-12-22T09:10:33.927Z omega step finished: miner_agent
+2026-12-22T09:10:33.930Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-9\checkpoint.json
+2026-12-22T09:10:33.931Z omega step started: verify
+2026-12-22T09:10:34.258Z omega step finished: verify
+2026-12-22T09:10:34.261Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-9\checkpoint.json
+2026-12-22T09:10:34.262Z omega step started: verifier_agent
+2026-12-22T09:10:34.264Z omega step finished: verifier_agent
+2026-12-22T09:10:34.274Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-9\checkpoint.json
+2026-12-22T09:10:34.275Z omega step started: safe_fixes
+2026-12-22T09:10:34.276Z omega step finished: safe_fixes
+2026-12-22T09:10:34.281Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-9\checkpoint.json
+2026-12-22T09:10:34.282Z omega step started: fixer_agent
+2026-12-22T09:10:34.283Z omega step finished: fixer_agent
+2026-12-22T09:10:34.289Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-9\checkpoint.json
+2026-12-22T09:10:34.289Z omega step started: morning_report
+2026-12-22T09:10:34.291Z omega step finished: morning_report
+2026-12-22T09:10:34.295Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-9\checkpoint.json
+2026-12-22T09:10:34.297Z omega step started: reporter_agent
+2026-12-22T09:10:34.299Z omega step finished: reporter_agent
+2026-12-22T09:10:34.305Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-9\checkpoint.json
+2026-12-22T09:10:34.306Z omega step started: output
+2026-12-22T09:10:34.308Z omega step finished: output
+2026-12-22T09:10:34.319Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-9\checkpoint.json
+2026-12-22T09:10:34.334Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-9\checkpoint.json
+2026-12-22T09:10:34.335Z omega pass 9 succeeded (workflowRunId=workflow_run_d5d240a8-11b4-4ac2-bb45-b0bb74f4dbc6, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T09:10:34.336Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T09:10:34.336Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T09:10:34.336Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T09:10:34.337Z fix proposals: 0 (dryRun=true)
+2026-12-22T09:10:34.338Z morning report written to runs/morning-report.md
+2026-12-22T09:10:34.338Z omega checkpoint evidence: runs\omega-pass-9\checkpoint.json
+2026-12-22T09:10:34.343Z sleeping 899s until next cycle (10)
+2026-12-22T09:10:34.343Z sleeping 15 min, checkpoint saved
+2026-12-22T09:25:33.159Z night shift pass 10 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T09:25:33.161Z omega step started: input
+2026-12-22T09:25:33.164Z omega step finished: input
+2026-12-22T09:25:33.167Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-10\checkpoint.json
+2026-12-22T09:25:33.168Z omega step started: mine
+2026-12-22T09:25:34.148Z omega step finished: mine
+2026-12-22T09:25:34.151Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-10\checkpoint.json
+2026-12-22T09:25:34.151Z omega step started: miner_agent
+2026-12-22T09:25:34.154Z omega step finished: miner_agent
+2026-12-22T09:25:34.157Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-10\checkpoint.json
+2026-12-22T09:25:34.158Z omega step started: verify
+2026-12-22T09:25:43.391Z omega step finished: verify
+2026-12-22T09:25:43.395Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-10\checkpoint.json
+2026-12-22T09:25:43.400Z omega step started: verifier_agent
+2026-12-22T09:25:43.403Z omega step finished: verifier_agent
+2026-12-22T09:25:43.407Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-10\checkpoint.json
+2026-12-22T09:25:43.408Z omega step started: safe_fixes
+2026-12-22T09:25:43.409Z omega step finished: safe_fixes
+2026-12-22T09:25:43.413Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-10\checkpoint.json
+2026-12-22T09:25:43.414Z omega step started: fixer_agent
+2026-12-22T09:25:43.417Z omega step finished: fixer_agent
+2026-12-22T09:25:43.422Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-10\checkpoint.json
+2026-12-22T09:25:43.422Z omega step started: morning_report
+2026-12-22T09:25:43.423Z omega step finished: morning_report
+2026-12-22T09:25:43.429Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-10\checkpoint.json
+2026-12-22T09:25:43.429Z omega step started: reporter_agent
+2026-12-22T09:25:43.431Z omega step finished: reporter_agent
+2026-12-22T09:25:43.438Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-10\checkpoint.json
+2026-12-22T09:25:43.441Z omega step started: output
+2026-12-22T09:25:43.444Z omega step finished: output
+2026-12-22T09:25:43.459Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-10\checkpoint.json
+2026-12-22T09:25:43.475Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-10\checkpoint.json
+2026-12-22T09:25:43.482Z omega pass 10 succeeded (workflowRunId=workflow_run_e9f087b7-1fa5-4b7e-9e09-9f2a9e2e749e, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T09:25:43.483Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T09:25:43.483Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T09:25:43.484Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T09:25:43.484Z fix proposals: 0 (dryRun=true)
+2026-12-22T09:25:43.485Z morning report written to runs/morning-report.md
+2026-12-22T09:25:43.485Z omega checkpoint evidence: runs\omega-pass-10\checkpoint.json
+2026-12-22T09:25:43.491Z sleeping 890s until next cycle (11)
+2026-12-22T09:25:43.492Z sleeping 15 min, checkpoint saved
+2026-12-22T09:40:33.175Z night shift pass 11 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T09:40:33.179Z omega step started: input
+2026-12-22T09:40:33.180Z omega step finished: input
+2026-12-22T09:40:33.181Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-11\checkpoint.json
+2026-12-22T09:40:33.184Z omega step started: mine
+2026-12-22T09:40:34.001Z omega step finished: mine
+2026-12-22T09:40:34.007Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-11\checkpoint.json
+2026-12-22T09:40:34.008Z omega step started: miner_agent
+2026-12-22T09:40:34.011Z omega step finished: miner_agent
+2026-12-22T09:40:34.014Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-11\checkpoint.json
+2026-12-22T09:40:34.016Z omega step started: verify
+2026-12-22T09:40:34.440Z omega step finished: verify
+2026-12-22T09:40:34.443Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-11\checkpoint.json
+2026-12-22T09:40:34.444Z omega step started: verifier_agent
+2026-12-22T09:40:34.446Z omega step finished: verifier_agent
+2026-12-22T09:40:34.449Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-11\checkpoint.json
+2026-12-22T09:40:34.451Z omega step started: safe_fixes
+2026-12-22T09:40:34.451Z omega step finished: safe_fixes
+2026-12-22T09:40:34.455Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-11\checkpoint.json
+2026-12-22T09:40:34.456Z omega step started: fixer_agent
+2026-12-22T09:40:34.458Z omega step finished: fixer_agent
+2026-12-22T09:40:34.462Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-11\checkpoint.json
+2026-12-22T09:40:34.463Z omega step started: morning_report
+2026-12-22T09:40:34.464Z omega step finished: morning_report
+2026-12-22T09:40:34.469Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-11\checkpoint.json
+2026-12-22T09:40:34.471Z omega step started: reporter_agent
+2026-12-22T09:40:34.473Z omega step finished: reporter_agent
+2026-12-22T09:40:34.479Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-11\checkpoint.json
+2026-12-22T09:40:34.480Z omega step started: output
+2026-12-22T09:40:34.481Z omega step finished: output
+2026-12-22T09:40:34.489Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-11\checkpoint.json
+2026-12-22T09:40:34.502Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-11\checkpoint.json
+2026-12-22T09:40:34.504Z omega pass 11 succeeded (workflowRunId=workflow_run_59ebec0f-620a-47d0-8653-d750a4ce8239, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T09:40:34.505Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T09:40:34.505Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T09:40:34.506Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T09:40:34.506Z fix proposals: 0 (dryRun=true)
+2026-12-22T09:40:34.507Z morning report written to runs/morning-report.md
+2026-12-22T09:40:34.509Z omega checkpoint evidence: runs\omega-pass-11\checkpoint.json
+2026-12-22T09:40:34.519Z sleeping 899s until next cycle (12)
+2026-12-22T09:40:34.519Z sleeping 15 min, checkpoint saved
+2026-12-22T09:55:33.175Z night shift pass 12 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T09:55:33.176Z omega step started: input
+2026-12-22T09:55:33.182Z omega step finished: input
+2026-12-22T09:55:33.194Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-12\checkpoint.json
+2026-12-22T09:55:33.196Z omega step started: mine
+2026-12-22T09:55:33.977Z omega step finished: mine
+2026-12-22T09:55:33.980Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-12\checkpoint.json
+2026-12-22T09:55:33.981Z omega step started: miner_agent
+2026-12-22T09:55:33.982Z omega step finished: miner_agent
+2026-12-22T09:55:33.986Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-12\checkpoint.json
+2026-12-22T09:55:33.986Z omega step started: verify
+2026-12-22T09:55:34.394Z omega step finished: verify
+2026-12-22T09:55:34.397Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-12\checkpoint.json
+2026-12-22T09:55:34.398Z omega step started: verifier_agent
+2026-12-22T09:55:34.400Z omega step finished: verifier_agent
+2026-12-22T09:55:34.403Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-12\checkpoint.json
+2026-12-22T09:55:34.404Z omega step started: safe_fixes
+2026-12-22T09:55:34.405Z omega step finished: safe_fixes
+2026-12-22T09:55:34.409Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-12\checkpoint.json
+2026-12-22T09:55:34.409Z omega step started: fixer_agent
+2026-12-22T09:55:34.412Z omega step finished: fixer_agent
+2026-12-22T09:55:34.416Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-12\checkpoint.json
+2026-12-22T09:55:34.417Z omega step started: morning_report
+2026-12-22T09:55:34.418Z omega step finished: morning_report
+2026-12-22T09:55:34.423Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-12\checkpoint.json
+2026-12-22T09:55:34.423Z omega step started: reporter_agent
+2026-12-22T09:55:34.425Z omega step finished: reporter_agent
+2026-12-22T09:55:34.430Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-12\checkpoint.json
+2026-12-22T09:55:34.431Z omega step started: output
+2026-12-22T09:55:34.433Z omega step finished: output
+2026-12-22T09:55:34.438Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-12\checkpoint.json
+2026-12-22T09:55:34.451Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-12\checkpoint.json
+2026-12-22T09:55:34.463Z omega pass 12 succeeded (workflowRunId=workflow_run_5d86342f-c811-4899-9ffa-6751185b0c54, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T09:55:34.464Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T09:55:34.465Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T09:55:34.467Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T09:55:34.467Z fix proposals: 0 (dryRun=true)
+2026-12-22T09:55:34.469Z morning report written to runs/morning-report.md
+2026-12-22T09:55:34.470Z omega checkpoint evidence: runs\omega-pass-12\checkpoint.json
+2026-12-22T09:55:34.484Z sleeping 899s until next cycle (13)
+2026-12-22T09:55:34.485Z sleeping 15 min, checkpoint saved
+2026-12-22T10:10:33.189Z night shift pass 13 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T10:10:33.191Z omega step started: input
+2026-12-22T10:10:33.191Z omega step finished: input
+2026-12-22T10:10:33.193Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-13\checkpoint.json
+2026-12-22T10:10:33.194Z omega step started: mine
+2026-12-22T10:10:33.997Z omega step finished: mine
+2026-12-22T10:10:34.000Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-13\checkpoint.json
+2026-12-22T10:10:34.003Z omega step started: miner_agent
+2026-12-22T10:10:34.005Z omega step finished: miner_agent
+2026-12-22T10:10:34.009Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-13\checkpoint.json
+2026-12-22T10:10:34.010Z omega step started: verify
+2026-12-22T10:10:34.384Z omega step finished: verify
+2026-12-22T10:10:34.388Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-13\checkpoint.json
+2026-12-22T10:10:34.389Z omega step started: verifier_agent
+2026-12-22T10:10:34.391Z omega step finished: verifier_agent
+2026-12-22T10:10:34.395Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-13\checkpoint.json
+2026-12-22T10:10:34.396Z omega step started: safe_fixes
+2026-12-22T10:10:34.397Z omega step finished: safe_fixes
+2026-12-22T10:10:34.400Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-13\checkpoint.json
+2026-12-22T10:10:34.402Z omega step started: fixer_agent
+2026-12-22T10:10:34.404Z omega step finished: fixer_agent
+2026-12-22T10:10:34.416Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-13\checkpoint.json
+2026-12-22T10:10:34.418Z omega step started: morning_report
+2026-12-22T10:10:34.419Z omega step finished: morning_report
+2026-12-22T10:10:34.424Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-13\checkpoint.json
+2026-12-22T10:10:34.425Z omega step started: reporter_agent
+2026-12-22T10:10:34.427Z omega step finished: reporter_agent
+2026-12-22T10:10:34.434Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-13\checkpoint.json
+2026-12-22T10:10:34.435Z omega step started: output
+2026-12-22T10:10:34.438Z omega step finished: output
+2026-12-22T10:10:34.445Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-13\checkpoint.json
+2026-12-22T10:10:34.460Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-13\checkpoint.json
+2026-12-22T10:10:34.463Z omega pass 13 succeeded (workflowRunId=workflow_run_6cad0cf8-08a9-46e9-bdac-106970e07ce4, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T10:10:34.464Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T10:10:34.464Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T10:10:34.465Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T10:10:34.465Z fix proposals: 0 (dryRun=true)
+2026-12-22T10:10:34.466Z morning report written to runs/morning-report.md
+2026-12-22T10:10:34.466Z omega checkpoint evidence: runs\omega-pass-13\checkpoint.json
+2026-12-22T10:10:34.472Z sleeping 899s until next cycle (14)
+2026-12-22T10:10:34.472Z sleeping 15 min, checkpoint saved
+2026-12-22T10:25:33.202Z night shift pass 14 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T10:25:33.204Z omega step started: input
+2026-12-22T10:25:33.204Z omega step finished: input
+2026-12-22T10:25:33.206Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-14\checkpoint.json
+2026-12-22T10:25:33.207Z omega step started: mine
+2026-12-22T10:25:34.074Z omega step finished: mine
+2026-12-22T10:25:34.077Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-14\checkpoint.json
+2026-12-22T10:25:34.077Z omega step started: miner_agent
+2026-12-22T10:25:34.080Z omega step finished: miner_agent
+2026-12-22T10:25:34.083Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-14\checkpoint.json
+2026-12-22T10:25:34.098Z omega step started: verify
+2026-12-22T10:25:34.665Z omega step finished: verify
+2026-12-22T10:25:34.669Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-14\checkpoint.json
+2026-12-22T10:25:34.669Z omega step started: verifier_agent
+2026-12-22T10:25:34.671Z omega step finished: verifier_agent
+2026-12-22T10:25:34.675Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-14\checkpoint.json
+2026-12-22T10:25:34.675Z omega step started: safe_fixes
+2026-12-22T10:25:34.676Z omega step finished: safe_fixes
+2026-12-22T10:25:34.680Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-14\checkpoint.json
+2026-12-22T10:25:34.680Z omega step started: fixer_agent
+2026-12-22T10:25:34.682Z omega step finished: fixer_agent
+2026-12-22T10:25:34.686Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-14\checkpoint.json
+2026-12-22T10:25:34.687Z omega step started: morning_report
+2026-12-22T10:25:34.688Z omega step finished: morning_report
+2026-12-22T10:25:34.692Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-14\checkpoint.json
+2026-12-22T10:25:34.693Z omega step started: reporter_agent
+2026-12-22T10:25:34.695Z omega step finished: reporter_agent
+2026-12-22T10:25:34.702Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-14\checkpoint.json
+2026-12-22T10:25:34.703Z omega step started: output
+2026-12-22T10:25:34.704Z omega step finished: output
+2026-12-22T10:25:34.710Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-14\checkpoint.json
+2026-12-22T10:25:34.725Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-14\checkpoint.json
+2026-12-22T10:25:34.739Z omega pass 14 succeeded (workflowRunId=workflow_run_48ee72b7-0469-47ac-a4d2-ff67ef8cbc2c, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T10:25:34.740Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T10:25:34.747Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T10:25:34.747Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T10:25:34.747Z fix proposals: 0 (dryRun=true)
+2026-12-22T10:25:34.748Z morning report written to runs/morning-report.md
+2026-12-22T10:25:34.749Z omega checkpoint evidence: runs\omega-pass-14\checkpoint.json
+2026-12-22T10:25:34.761Z sleeping 898s until next cycle (15)
+2026-12-22T10:25:34.761Z sleeping 15 min, checkpoint saved
+2026-12-22T10:40:33.202Z night shift pass 15 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T10:40:33.203Z omega step started: input
+2026-12-22T10:40:33.204Z omega step finished: input
+2026-12-22T10:40:33.206Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-15\checkpoint.json
+2026-12-22T10:40:33.207Z omega step started: mine
+2026-12-22T10:40:34.075Z omega step finished: mine
+2026-12-22T10:40:34.078Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-15\checkpoint.json
+2026-12-22T10:40:34.079Z omega step started: miner_agent
+2026-12-22T10:40:34.081Z omega step finished: miner_agent
+2026-12-22T10:40:34.084Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-15\checkpoint.json
+2026-12-22T10:40:34.085Z omega step started: verify
+2026-12-22T10:40:34.578Z omega step finished: verify
+2026-12-22T10:40:34.581Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-15\checkpoint.json
+2026-12-22T10:40:34.583Z omega step started: verifier_agent
+2026-12-22T10:40:34.585Z omega step finished: verifier_agent
+2026-12-22T10:40:34.588Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-15\checkpoint.json
+2026-12-22T10:40:34.589Z omega step started: safe_fixes
+2026-12-22T10:40:34.590Z omega step finished: safe_fixes
+2026-12-22T10:40:34.593Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-15\checkpoint.json
+2026-12-22T10:40:34.600Z omega step started: fixer_agent
+2026-12-22T10:40:34.602Z omega step finished: fixer_agent
+2026-12-22T10:40:34.606Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-15\checkpoint.json
+2026-12-22T10:40:34.607Z omega step started: morning_report
+2026-12-22T10:40:34.608Z omega step finished: morning_report
+2026-12-22T10:40:34.613Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-15\checkpoint.json
+2026-12-22T10:40:34.614Z omega step started: reporter_agent
+2026-12-22T10:40:34.616Z omega step finished: reporter_agent
+2026-12-22T10:40:34.621Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-15\checkpoint.json
+2026-12-22T10:40:34.622Z omega step started: output
+2026-12-22T10:40:34.624Z omega step finished: output
+2026-12-22T10:40:34.632Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-15\checkpoint.json
+2026-12-22T10:40:34.643Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-15\checkpoint.json
+2026-12-22T10:40:34.644Z omega pass 15 succeeded (workflowRunId=workflow_run_0f370f89-8b23-4d14-b05b-faadd0b85600, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T10:40:34.644Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T10:40:34.645Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T10:40:34.645Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T10:40:34.645Z fix proposals: 0 (dryRun=true)
+2026-12-22T10:40:34.646Z morning report written to runs/morning-report.md
+2026-12-22T10:40:34.650Z omega checkpoint evidence: runs\omega-pass-15\checkpoint.json
+2026-12-22T10:40:34.663Z sleeping 899s until next cycle (16)
+2026-12-22T10:40:34.664Z sleeping 15 min, checkpoint saved
+2026-12-22T10:55:33.231Z night shift pass 16 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T10:55:33.234Z omega step started: input
+2026-12-22T10:55:33.235Z omega step finished: input
+2026-12-22T10:55:33.237Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-16\checkpoint.json
+2026-12-22T10:55:33.238Z omega step started: mine
+2026-12-22T10:55:34.372Z omega step finished: mine
+2026-12-22T10:55:34.374Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-16\checkpoint.json
+2026-12-22T10:55:34.375Z omega step started: miner_agent
+2026-12-22T10:55:34.377Z omega step finished: miner_agent
+2026-12-22T10:55:34.381Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-16\checkpoint.json
+2026-12-22T10:55:34.383Z omega step started: verify
+2026-12-22T10:55:34.817Z omega step finished: verify
+2026-12-22T10:55:34.821Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-16\checkpoint.json
+2026-12-22T10:55:34.823Z omega step started: verifier_agent
+2026-12-22T10:55:34.825Z omega step finished: verifier_agent
+2026-12-22T10:55:34.829Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-16\checkpoint.json
+2026-12-22T10:55:34.830Z omega step started: safe_fixes
+2026-12-22T10:55:34.831Z omega step finished: safe_fixes
+2026-12-22T10:55:34.834Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-16\checkpoint.json
+2026-12-22T10:55:34.835Z omega step started: fixer_agent
+2026-12-22T10:55:34.837Z omega step finished: fixer_agent
+2026-12-22T10:55:34.841Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-16\checkpoint.json
+2026-12-22T10:55:34.842Z omega step started: morning_report
+2026-12-22T10:55:34.843Z omega step finished: morning_report
+2026-12-22T10:55:34.847Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-16\checkpoint.json
+2026-12-22T10:55:34.848Z omega step started: reporter_agent
+2026-12-22T10:55:34.851Z omega step finished: reporter_agent
+2026-12-22T10:55:34.857Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-16\checkpoint.json
+2026-12-22T10:55:34.858Z omega step started: output
+2026-12-22T10:55:34.859Z omega step finished: output
+2026-12-22T10:55:34.866Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-16\checkpoint.json
+2026-12-22T10:55:34.884Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-16\checkpoint.json
+2026-12-22T10:55:34.893Z omega pass 16 succeeded (workflowRunId=workflow_run_d776d612-3ef8-497c-8dde-6f91038bd42b, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T10:55:34.893Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T10:55:34.894Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T10:55:34.895Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T10:55:34.896Z fix proposals: 0 (dryRun=true)
+2026-12-22T10:55:34.896Z morning report written to runs/morning-report.md
+2026-12-22T10:55:34.897Z omega checkpoint evidence: runs\omega-pass-16\checkpoint.json
+2026-12-22T10:55:34.902Z sleeping 898s until next cycle (17)
+2026-12-22T10:55:34.903Z sleeping 15 min, checkpoint saved
+2026-12-22T11:10:33.231Z night shift pass 17 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T11:10:33.234Z omega step started: input
+2026-12-22T11:10:33.234Z omega step finished: input
+2026-12-22T11:10:33.236Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-17\checkpoint.json
+2026-12-22T11:10:33.237Z omega step started: mine
+2026-12-22T11:10:34.286Z omega step finished: mine
+2026-12-22T11:10:34.289Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-17\checkpoint.json
+2026-12-22T11:10:34.290Z omega step started: miner_agent
+2026-12-22T11:10:34.293Z omega step finished: miner_agent
+2026-12-22T11:10:34.296Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-17\checkpoint.json
+2026-12-22T11:10:34.297Z omega step started: verify
+2026-12-22T11:10:34.902Z omega step finished: verify
+2026-12-22T11:10:34.906Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-17\checkpoint.json
+2026-12-22T11:10:34.906Z omega step started: verifier_agent
+2026-12-22T11:10:34.908Z omega step finished: verifier_agent
+2026-12-22T11:10:34.912Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-17\checkpoint.json
+2026-12-22T11:10:34.913Z omega step started: safe_fixes
+2026-12-22T11:10:34.913Z omega step finished: safe_fixes
+2026-12-22T11:10:34.917Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-17\checkpoint.json
+2026-12-22T11:10:34.918Z omega step started: fixer_agent
+2026-12-22T11:10:34.920Z omega step finished: fixer_agent
+2026-12-22T11:10:34.924Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-17\checkpoint.json
+2026-12-22T11:10:34.925Z omega step started: morning_report
+2026-12-22T11:10:34.927Z omega step finished: morning_report
+2026-12-22T11:10:34.932Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-17\checkpoint.json
+2026-12-22T11:10:34.933Z omega step started: reporter_agent
+2026-12-22T11:10:34.936Z omega step finished: reporter_agent
+2026-12-22T11:10:34.942Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-17\checkpoint.json
+2026-12-22T11:10:34.943Z omega step started: output
+2026-12-22T11:10:34.946Z omega step finished: output
+2026-12-22T11:10:34.958Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-17\checkpoint.json
+2026-12-22T11:10:34.973Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-17\checkpoint.json
+2026-12-22T11:10:34.974Z omega pass 17 succeeded (workflowRunId=workflow_run_e1e9b3fe-d432-499f-b8a2-fdddbb9db5fe, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T11:10:34.975Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T11:10:34.975Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T11:10:34.976Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T11:10:34.976Z fix proposals: 0 (dryRun=true)
+2026-12-22T11:10:34.977Z morning report written to runs/morning-report.md
+2026-12-22T11:10:34.977Z omega checkpoint evidence: runs\omega-pass-17\checkpoint.json
+2026-12-22T11:10:34.982Z sleeping 898s until next cycle (18)
+2026-12-22T11:10:34.982Z sleeping 15 min, checkpoint saved
+2026-12-22T11:25:33.253Z night shift pass 18 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T11:25:33.258Z omega step started: input
+2026-12-22T11:25:33.259Z omega step finished: input
+2026-12-22T11:25:33.261Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-18\checkpoint.json
+2026-12-22T11:25:33.263Z omega step started: mine
+2026-12-22T11:25:34.018Z omega step finished: mine
+2026-12-22T11:25:34.021Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-18\checkpoint.json
+2026-12-22T11:25:34.024Z omega step started: miner_agent
+2026-12-22T11:25:34.026Z omega step finished: miner_agent
+2026-12-22T11:25:34.033Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-18\checkpoint.json
+2026-12-22T11:25:34.035Z omega step started: verify
+2026-12-22T11:25:34.389Z omega step finished: verify
+2026-12-22T11:25:34.393Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-18\checkpoint.json
+2026-12-22T11:25:34.393Z omega step started: verifier_agent
+2026-12-22T11:25:34.396Z omega step finished: verifier_agent
+2026-12-22T11:25:34.400Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-18\checkpoint.json
+2026-12-22T11:25:34.401Z omega step started: safe_fixes
+2026-12-22T11:25:34.402Z omega step finished: safe_fixes
+2026-12-22T11:25:34.410Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-18\checkpoint.json
+2026-12-22T11:25:34.410Z omega step started: fixer_agent
+2026-12-22T11:25:34.412Z omega step finished: fixer_agent
+2026-12-22T11:25:34.417Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-18\checkpoint.json
+2026-12-22T11:25:34.419Z omega step started: morning_report
+2026-12-22T11:25:34.420Z omega step finished: morning_report
+2026-12-22T11:25:34.425Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-18\checkpoint.json
+2026-12-22T11:25:34.426Z omega step started: reporter_agent
+2026-12-22T11:25:34.429Z omega step finished: reporter_agent
+2026-12-22T11:25:34.436Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-18\checkpoint.json
+2026-12-22T11:25:34.437Z omega step started: output
+2026-12-22T11:25:34.441Z omega step finished: output
+2026-12-22T11:25:34.471Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-18\checkpoint.json
+2026-12-22T11:25:34.491Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-18\checkpoint.json
+2026-12-22T11:25:34.492Z omega pass 18 succeeded (workflowRunId=workflow_run_20c60e08-bb75-4c97-924f-0bd9cc451e4c, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T11:25:34.492Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T11:25:34.493Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T11:25:34.493Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T11:25:34.494Z fix proposals: 0 (dryRun=true)
+2026-12-22T11:25:34.495Z morning report written to runs/morning-report.md
+2026-12-22T11:25:34.496Z omega checkpoint evidence: runs\omega-pass-18\checkpoint.json
+2026-12-22T11:25:34.501Z sleeping 899s until next cycle (19)
+2026-12-22T11:25:34.501Z sleeping 15 min, checkpoint saved
+2026-12-22T11:40:33.270Z night shift pass 19 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T11:40:33.272Z omega step started: input
+2026-12-22T11:40:33.272Z omega step finished: input
+2026-12-22T11:40:33.274Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-19\checkpoint.json
+2026-12-22T11:40:33.276Z omega step started: mine
+2026-12-22T11:40:33.987Z omega step finished: mine
+2026-12-22T11:40:33.991Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-19\checkpoint.json
+2026-12-22T11:40:33.991Z omega step started: miner_agent
+2026-12-22T11:40:33.994Z omega step finished: miner_agent
+2026-12-22T11:40:33.998Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-19\checkpoint.json
+2026-12-22T11:40:33.999Z omega step started: verify
+2026-12-22T11:40:34.423Z omega step finished: verify
+2026-12-22T11:40:34.426Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-19\checkpoint.json
+2026-12-22T11:40:34.427Z omega step started: verifier_agent
+2026-12-22T11:40:34.429Z omega step finished: verifier_agent
+2026-12-22T11:40:34.432Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-19\checkpoint.json
+2026-12-22T11:40:34.433Z omega step started: safe_fixes
+2026-12-22T11:40:34.434Z omega step finished: safe_fixes
+2026-12-22T11:40:34.437Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-19\checkpoint.json
+2026-12-22T11:40:34.438Z omega step started: fixer_agent
+2026-12-22T11:40:34.440Z omega step finished: fixer_agent
+2026-12-22T11:40:34.445Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-19\checkpoint.json
+2026-12-22T11:40:34.445Z omega step started: morning_report
+2026-12-22T11:40:34.447Z omega step finished: morning_report
+2026-12-22T11:40:34.451Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-19\checkpoint.json
+2026-12-22T11:40:34.452Z omega step started: reporter_agent
+2026-12-22T11:40:34.455Z omega step finished: reporter_agent
+2026-12-22T11:40:34.460Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-19\checkpoint.json
+2026-12-22T11:40:34.462Z omega step started: output
+2026-12-22T11:40:34.463Z omega step finished: output
+2026-12-22T11:40:34.474Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-19\checkpoint.json
+2026-12-22T11:40:34.485Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-19\checkpoint.json
+2026-12-22T11:40:34.486Z omega pass 19 succeeded (workflowRunId=workflow_run_f737b4a2-f933-4750-8a2e-60aae0eedf97, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T11:40:34.486Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T11:40:34.486Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T11:40:34.486Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T11:40:34.486Z fix proposals: 0 (dryRun=true)
+2026-12-22T11:40:34.487Z morning report written to runs/morning-report.md
+2026-12-22T11:40:34.487Z omega checkpoint evidence: runs\omega-pass-19\checkpoint.json
+2026-12-22T11:40:34.490Z sleeping 899s until next cycle (20)
+2026-12-22T11:40:34.490Z sleeping 15 min, checkpoint saved
+2026-12-22T11:55:33.280Z night shift pass 20 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T11:55:33.282Z omega step started: input
+2026-12-22T11:55:33.283Z omega step finished: input
+2026-12-22T11:55:33.284Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-20\checkpoint.json
+2026-12-22T11:55:33.286Z omega step started: mine
+2026-12-22T11:55:33.934Z omega step finished: mine
+2026-12-22T11:55:33.937Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-20\checkpoint.json
+2026-12-22T11:55:33.938Z omega step started: miner_agent
+2026-12-22T11:55:33.940Z omega step finished: miner_agent
+2026-12-22T11:55:33.942Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-20\checkpoint.json
+2026-12-22T11:55:33.944Z omega step started: verify
+2026-12-22T11:55:34.350Z omega step finished: verify
+2026-12-22T11:55:34.354Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-20\checkpoint.json
+2026-12-22T11:55:34.355Z omega step started: verifier_agent
+2026-12-22T11:55:34.356Z omega step finished: verifier_agent
+2026-12-22T11:55:34.361Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-20\checkpoint.json
+2026-12-22T11:55:34.362Z omega step started: safe_fixes
+2026-12-22T11:55:34.363Z omega step finished: safe_fixes
+2026-12-22T11:55:34.368Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-20\checkpoint.json
+2026-12-22T11:55:34.369Z omega step started: fixer_agent
+2026-12-22T11:55:34.371Z omega step finished: fixer_agent
+2026-12-22T11:55:34.376Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-20\checkpoint.json
+2026-12-22T11:55:34.377Z omega step started: morning_report
+2026-12-22T11:55:34.378Z omega step finished: morning_report
+2026-12-22T11:55:34.383Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-20\checkpoint.json
+2026-12-22T11:55:34.384Z omega step started: reporter_agent
+2026-12-22T11:55:34.386Z omega step finished: reporter_agent
+2026-12-22T11:55:34.395Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-20\checkpoint.json
+2026-12-22T11:55:34.396Z omega step started: output
+2026-12-22T11:55:34.398Z omega step finished: output
+2026-12-22T11:55:34.412Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-20\checkpoint.json
+2026-12-22T11:55:34.424Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-20\checkpoint.json
+2026-12-22T11:55:34.426Z omega pass 20 succeeded (workflowRunId=workflow_run_c1b4e1b8-c439-4839-a7f2-a39ce48cd524, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T11:55:34.427Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T11:55:34.427Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T11:55:34.427Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T11:55:34.428Z fix proposals: 0 (dryRun=true)
+2026-12-22T11:55:34.432Z morning report written to runs/morning-report.md
+2026-12-22T11:55:34.434Z omega checkpoint evidence: runs\omega-pass-20\checkpoint.json
+2026-12-22T11:55:34.446Z sleeping 899s until next cycle (21)
+2026-12-22T11:55:34.447Z sleeping 15 min, checkpoint saved
+2026-12-22T12:10:33.285Z night shift pass 21 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T12:10:33.286Z omega step started: input
+2026-12-22T12:10:33.287Z omega step finished: input
+2026-12-22T12:10:33.287Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-21\checkpoint.json
+2026-12-22T12:10:33.288Z omega step started: mine
+2026-12-22T12:10:34.102Z omega step finished: mine
+2026-12-22T12:10:34.105Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-21\checkpoint.json
+2026-12-22T12:10:34.109Z omega step started: miner_agent
+2026-12-22T12:10:34.111Z omega step finished: miner_agent
+2026-12-22T12:10:34.113Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-21\checkpoint.json
+2026-12-22T12:10:34.114Z omega step started: verify
+2026-12-22T12:10:34.875Z omega step finished: verify
+2026-12-22T12:10:34.879Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-21\checkpoint.json
+2026-12-22T12:10:34.879Z omega step started: verifier_agent
+2026-12-22T12:10:34.881Z omega step finished: verifier_agent
+2026-12-22T12:10:34.885Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-21\checkpoint.json
+2026-12-22T12:10:34.886Z omega step started: safe_fixes
+2026-12-22T12:10:34.886Z omega step finished: safe_fixes
+2026-12-22T12:10:34.890Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-21\checkpoint.json
+2026-12-22T12:10:34.891Z omega step started: fixer_agent
+2026-12-22T12:10:34.892Z omega step finished: fixer_agent
+2026-12-22T12:10:34.896Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-21\checkpoint.json
+2026-12-22T12:10:34.897Z omega step started: morning_report
+2026-12-22T12:10:34.898Z omega step finished: morning_report
+2026-12-22T12:10:34.910Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-21\checkpoint.json
+2026-12-22T12:10:34.911Z omega step started: reporter_agent
+2026-12-22T12:10:34.915Z omega step finished: reporter_agent
+2026-12-22T12:10:34.934Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-21\checkpoint.json
+2026-12-22T12:10:34.935Z omega step started: output
+2026-12-22T12:10:34.937Z omega step finished: output
+2026-12-22T12:10:34.948Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-21\checkpoint.json
+2026-12-22T12:10:34.963Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-21\checkpoint.json
+2026-12-22T12:10:34.964Z omega pass 21 succeeded (workflowRunId=workflow_run_8a3acac9-6e5e-424a-89dc-b6e3323731dd, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T12:10:34.966Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T12:10:34.967Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T12:10:34.967Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T12:10:34.967Z fix proposals: 0 (dryRun=true)
+2026-12-22T12:10:34.969Z morning report written to runs/morning-report.md
+2026-12-22T12:10:34.969Z omega checkpoint evidence: runs\omega-pass-21\checkpoint.json
+2026-12-22T12:10:34.974Z sleeping 898s until next cycle (22)
+2026-12-22T12:10:34.975Z sleeping 15 min, checkpoint saved
+2026-12-22T12:25:33.308Z night shift pass 22 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T12:25:33.321Z omega step started: input
+2026-12-22T12:25:33.322Z omega step finished: input
+2026-12-22T12:25:33.324Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-22\checkpoint.json
+2026-12-22T12:25:33.328Z omega step started: mine
+2026-12-22T12:25:34.526Z omega step finished: mine
+2026-12-22T12:25:34.529Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-22\checkpoint.json
+2026-12-22T12:25:34.531Z omega step started: miner_agent
+2026-12-22T12:25:34.533Z omega step finished: miner_agent
+2026-12-22T12:25:34.536Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-22\checkpoint.json
+2026-12-22T12:25:34.537Z omega step started: verify
+2026-12-22T12:25:35.465Z omega step finished: verify
+2026-12-22T12:25:35.469Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-22\checkpoint.json
+2026-12-22T12:25:35.473Z omega step started: verifier_agent
+2026-12-22T12:25:35.477Z omega step finished: verifier_agent
+2026-12-22T12:25:35.483Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-22\checkpoint.json
+2026-12-22T12:25:35.484Z omega step started: safe_fixes
+2026-12-22T12:25:35.485Z omega step finished: safe_fixes
+2026-12-22T12:25:35.489Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-22\checkpoint.json
+2026-12-22T12:25:35.490Z omega step started: fixer_agent
+2026-12-22T12:25:35.493Z omega step finished: fixer_agent
+2026-12-22T12:25:35.498Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-22\checkpoint.json
+2026-12-22T12:25:35.499Z omega step started: morning_report
+2026-12-22T12:25:35.501Z omega step finished: morning_report
+2026-12-22T12:25:35.507Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-22\checkpoint.json
+2026-12-22T12:25:35.508Z omega step started: reporter_agent
+2026-12-22T12:25:35.511Z omega step finished: reporter_agent
+2026-12-22T12:25:35.521Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-22\checkpoint.json
+2026-12-22T12:25:35.523Z omega step started: output
+2026-12-22T12:25:35.526Z omega step finished: output
+2026-12-22T12:25:35.539Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-22\checkpoint.json
+2026-12-22T12:25:35.555Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-22\checkpoint.json
+2026-12-22T12:25:35.557Z omega pass 22 succeeded (workflowRunId=workflow_run_8acc48a0-1448-482f-8a1e-8ff342aaf419, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T12:25:35.557Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T12:25:35.557Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T12:25:35.558Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T12:25:35.558Z fix proposals: 0 (dryRun=true)
+2026-12-22T12:25:35.560Z morning report written to runs/morning-report.md
+2026-12-22T12:25:35.561Z omega checkpoint evidence: runs\omega-pass-22\checkpoint.json
+2026-12-22T12:25:35.567Z sleeping 898s until next cycle (23)
+2026-12-22T12:25:35.567Z sleeping 15 min, checkpoint saved
+2026-12-22T12:40:33.317Z night shift pass 23 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T12:40:33.319Z omega step started: input
+2026-12-22T12:40:33.320Z omega step finished: input
+2026-12-22T12:40:33.322Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-23\checkpoint.json
+2026-12-22T12:40:33.323Z omega step started: mine
+2026-12-22T12:40:33.998Z omega step finished: mine
+2026-12-22T12:40:34.003Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-23\checkpoint.json
+2026-12-22T12:40:34.004Z omega step started: miner_agent
+2026-12-22T12:40:34.005Z omega step finished: miner_agent
+2026-12-22T12:40:34.009Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-23\checkpoint.json
+2026-12-22T12:40:34.011Z omega step started: verify
+2026-12-22T12:40:37.850Z omega step finished: verify
+2026-12-22T12:40:37.855Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-23\checkpoint.json
+2026-12-22T12:40:37.866Z omega step started: verifier_agent
+2026-12-22T12:40:37.868Z omega step finished: verifier_agent
+2026-12-22T12:40:37.878Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-23\checkpoint.json
+2026-12-22T12:40:37.880Z omega step started: safe_fixes
+2026-12-22T12:40:37.881Z omega step finished: safe_fixes
+2026-12-22T12:40:37.885Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-23\checkpoint.json
+2026-12-22T12:40:37.886Z omega step started: fixer_agent
+2026-12-22T12:40:37.889Z omega step finished: fixer_agent
+2026-12-22T12:40:37.894Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-23\checkpoint.json
+2026-12-22T12:40:37.895Z omega step started: morning_report
+2026-12-22T12:40:37.897Z omega step finished: morning_report
+2026-12-22T12:40:37.903Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-23\checkpoint.json
+2026-12-22T12:40:37.904Z omega step started: reporter_agent
+2026-12-22T12:40:37.908Z omega step finished: reporter_agent
+2026-12-22T12:40:37.920Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-23\checkpoint.json
+2026-12-22T12:40:37.921Z omega step started: output
+2026-12-22T12:40:37.925Z omega step finished: output
+2026-12-22T12:40:37.936Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-23\checkpoint.json
+2026-12-22T12:40:37.950Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-23\checkpoint.json
+2026-12-22T12:40:37.950Z omega pass 23 succeeded (workflowRunId=workflow_run_454f77a0-c04d-429c-bcef-d49573110ff8, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T12:40:37.951Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T12:40:37.953Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T12:40:37.953Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T12:40:37.954Z fix proposals: 0 (dryRun=true)
+2026-12-22T12:40:37.955Z morning report written to runs/morning-report.md
+2026-12-22T12:40:37.955Z omega checkpoint evidence: runs\omega-pass-23\checkpoint.json
+2026-12-22T12:40:37.962Z sleeping 895s until next cycle (24)
+2026-12-22T12:40:37.962Z sleeping 15 min, checkpoint saved
+2026-12-22T12:55:33.325Z night shift pass 24 starting (repo=BeastAyyG/promisewatch, engine=omega)
+2026-12-22T12:55:33.327Z omega step started: input
+2026-12-22T12:55:33.328Z omega step finished: input
+2026-12-22T12:55:33.330Z omega checkpoint saved: superstep 0, phase after_superstep, next [mine] -> runs\omega-pass-24\checkpoint.json
+2026-12-22T12:55:33.331Z omega step started: mine
+2026-12-22T12:55:34.203Z omega step finished: mine
+2026-12-22T12:55:34.209Z omega checkpoint saved: superstep 1, phase after_superstep, next [miner_agent] -> runs\omega-pass-24\checkpoint.json
+2026-12-22T12:55:34.210Z omega step started: miner_agent
+2026-12-22T12:55:34.214Z omega step finished: miner_agent
+2026-12-22T12:55:34.219Z omega checkpoint saved: superstep 2, phase after_superstep, next [verify] -> runs\omega-pass-24\checkpoint.json
+2026-12-22T12:55:34.220Z omega step started: verify
+2026-12-22T12:55:37.297Z omega step finished: verify
+2026-12-22T12:55:37.302Z omega checkpoint saved: superstep 3, phase after_superstep, next [verifier_agent] -> runs\omega-pass-24\checkpoint.json
+2026-12-22T12:55:37.303Z omega step started: verifier_agent
+2026-12-22T12:55:37.306Z omega step finished: verifier_agent
+2026-12-22T12:55:37.311Z omega checkpoint saved: superstep 4, phase after_superstep, next [safe_fixes] -> runs\omega-pass-24\checkpoint.json
+2026-12-22T12:55:37.312Z omega step started: safe_fixes
+2026-12-22T12:55:37.313Z omega step finished: safe_fixes
+2026-12-22T12:55:37.318Z omega checkpoint saved: superstep 5, phase after_superstep, next [fixer_agent] -> runs\omega-pass-24\checkpoint.json
+2026-12-22T12:55:37.319Z omega step started: fixer_agent
+2026-12-22T12:55:37.321Z omega step finished: fixer_agent
+2026-12-22T12:55:37.327Z omega checkpoint saved: superstep 6, phase after_superstep, next [morning_report] -> runs\omega-pass-24\checkpoint.json
+2026-12-22T12:55:37.328Z omega step started: morning_report
+2026-12-22T12:55:37.330Z omega step finished: morning_report
+2026-12-22T12:55:37.336Z omega checkpoint saved: superstep 7, phase after_superstep, next [reporter_agent] -> runs\omega-pass-24\checkpoint.json
+2026-12-22T12:55:37.338Z omega step started: reporter_agent
+2026-12-22T12:55:37.342Z omega step finished: reporter_agent
+2026-12-22T12:55:37.355Z omega checkpoint saved: superstep 8, phase after_superstep, next [output] -> runs\omega-pass-24\checkpoint.json
+2026-12-22T12:55:37.356Z omega step started: output
+2026-12-22T12:55:37.359Z omega step finished: output
+2026-12-22T12:55:37.372Z omega checkpoint saved: superstep 9, phase after_superstep, next [] -> runs\omega-pass-24\checkpoint.json
+2026-12-22T12:55:37.389Z omega checkpoint saved: superstep 9, phase finished, next [] -> runs\omega-pass-24\checkpoint.json
+2026-12-22T12:55:37.391Z omega pass 24 succeeded (workflowRunId=workflow_run_4fd92778-86bc-40c5-a41e-f07cbc905278, runId=pw-d9eb4e11, modelMode=echo, resumed=false): mined 3 promises, kept 1, broken 0, in progress 2, open 0
+2026-12-22T12:55:37.391Z [in-progress] [delivery] This PR does not claim six-hour autonomous-run readiness; that will be established through a separate real-world validation run.
+2026-12-22T12:55:37.392Z [kept] [quality] Fix/sonarqube quality coverage
+2026-12-22T12:55:37.392Z [in-progress] [delivery] SonarQube Cloud re-analysis will verify the updated results.
+2026-12-22T12:55:37.393Z fix proposals: 0 (dryRun=true)
+2026-12-22T12:55:37.394Z morning report written to runs/morning-report.md
+2026-12-22T12:55:37.394Z omega checkpoint evidence: runs\omega-pass-24\checkpoint.json
+2026-12-22T12:55:37.401Z sleeping 896s until next cycle (25)
+2026-12-22T12:55:37.401Z sleeping 15 min, checkpoint saved
+2026-12-22T13:10:33.060Z night shift finished
